@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import * as lumeki from "lumeki";
 import { NotHeldError, parse } from "lumeki";
+import { assertChangesNoDocument, selectsOf } from "lumeki/test/fields";
 import {
   elementOf,
   everyMemberOf,
@@ -43,33 +45,34 @@ test("missing-parts: A name that no browser has", () => {
   const paragraph = parse("<p>").querySelector("p");
   assert.ok(paragraph);
   assert.equal(Reflect.get(paragraph, "whatever"), undefined);
+  assert.equal(Reflect.get(paragraph.children, "whatever"), undefined);
 });
 
 test("missing-parts: A member of one kind of element", () => {
-  const document = parse("<input value=a><p>");
-  const field = document.querySelector("input");
+  const document = parse('<a href="/">a</a><p>');
+  const link = document.querySelector("a");
   const paragraph = document.querySelector("p");
-  assert.ok(field);
+  assert.ok(link);
   assert.ok(paragraph);
-  assert.throws(() => Reflect.get(field, "value"), {
+  assert.throws(() => Reflect.get(link, "href"), {
     name: "NotHeldError",
-    message: "lumeki does not hold value of <input>",
+    message: "lumeki does not hold href of <a>",
   });
-  assert.equal(Reflect.get(paragraph, "value"), undefined);
+  assert.equal(Reflect.get(paragraph, "href"), undefined);
 });
 
 test("missing-parts: States, languages and pseudo-elements", async (context) => {
   const document = parse("<p>a</p>");
   for (const [selector, part] of [
     [":hover", ":hover"],
-    [":checked", ":checked"],
-    [":disabled", ":disabled"],
+    [":valid", ":valid"],
+    [":read-only", ":read-only"],
     [":lang(ko)", ":lang()"],
     ["p::before", "::before"],
     [":is(p, :focus)", ":focus"],
     [":where(p, :target)", ":target"],
-    [":not(:checked)", ":checked"],
-    [":has(:enabled)", ":enabled"],
+    [":not(:invalid)", ":invalid"],
+    [":has(:default)", ":default"],
   ] as const)
     await context.test(selector, () => {
       assert.throws(() => document.querySelector(selector), {
@@ -119,4 +122,99 @@ test("missing-parts: An assignment and a call", async (context) => {
       });
       assert.equal(document.documentElement?.outerHTML, written);
     });
+});
+
+function setterOf(html: string, selector: string) {
+  const document = parse(html);
+  const element = document.querySelector(selector);
+  assert.ok(element, html);
+  return {
+    document,
+    set: (member: string) => Reflect.set(element, member, ""),
+  };
+}
+
+const membersThatStandInAnAttribute = [
+  {
+    html: "<input>",
+    selector: "input",
+    members: [
+      "disabled",
+      "required",
+      "readOnly",
+      "multiple",
+      "type",
+      "name",
+      "defaultValue",
+    ],
+  },
+  {
+    html: '<input type="hidden">',
+    selector: "input",
+    members: ["defaultValue"],
+  },
+  {
+    html: '<input type="checkbox">',
+    selector: "input",
+    members: ["defaultChecked"],
+  },
+  {
+    html: "<select><option>a</option></select>",
+    selector: "option",
+    members: ["defaultSelected", "value"],
+  },
+  {
+    html: "<form></form>",
+    selector: "form",
+    members: ["method", "enctype", "noValidate"],
+  },
+];
+
+test("missing-parts: A member of a field that stands in an attribute", async (context) => {
+  for (const { html, selector, members } of membersThatStandInAnAttribute)
+    for (const member of members)
+      await context.test(`${member} of ${html}`, () => {
+        const { document, set } = setterOf(html, selector);
+        const written = document.documentElement?.outerHTML;
+        assertChangesNoDocument(() => set(member), member);
+        assert.equal(document.documentElement?.outerHTML, written);
+      });
+  const { options } = selectsOf("<select><option>a</option></select>")[0];
+  assert.throws(() => Object.assign(options, { length: 0 }), /length/u);
+  assert.equal(options.length, 1);
+});
+
+const classOfEachTagWithMembersOfItsOwn = {
+  form: lumeki.HTMLFormElement,
+  input: lumeki.HTMLInputElement,
+  textarea: lumeki.HTMLTextAreaElement,
+  select: lumeki.HTMLSelectElement,
+  option: lumeki.HTMLOptionElement,
+  optgroup: lumeki.HTMLOptGroupElement,
+  button: lumeki.HTMLButtonElement,
+  fieldset: lumeki.HTMLFieldSetElement,
+  output: lumeki.HTMLOutputElement,
+  object: lumeki.HTMLObjectElement,
+  template: lumeki.HTMLTemplateElement,
+};
+
+test("missing-parts: The class of each kind of element with members of its own", () => {
+  const document = parse(
+    "<form><input><textarea></textarea><select><optgroup><option>a</option></optgroup></select><button></button><fieldset></fieldset><output></output><object></object></form><template></template><p></p>",
+  );
+  const paragraph = document.querySelector("p");
+  for (const [tag, Class] of Object.entries(
+    classOfEachTagWithMembersOfItsOwn,
+  )) {
+    assert.ok(document.querySelector(tag) instanceof Class, tag);
+    assert.equal(paragraph instanceof Class, false, tag);
+  }
+  assert.deepEqual(
+    Object.keys(lumeki)
+      .filter((name) => name.endsWith("Element"))
+      .toSorted(),
+    Object.values(classOfEachTagWithMembersOfItsOwn)
+      .map(({ name }) => name)
+      .toSorted(),
+  );
 });

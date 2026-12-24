@@ -84,13 +84,35 @@ State of the fields ◀── classes of the fields ──▶ Validity, FormData
 - The parser ties a field to a form in one more case: a form that stands right inside a `table` is empty, and the fields after it belong to it. scraper does not hand that tie on.
 - Such a field has no form here. jsdom gives none either (run), and Chromium 158 gives that form (run).
 
-### A form gives no field under its name
+### A form gives no field under its name or its place
 
-- A browser gives each field of a form as a member of the form and of its `elements`, under its `name` and its `id`, also in place of a member that the form has. Here those names throw as parts that are not held.
+- A browser gives each field of a form as a member of the form and of its `elements`, under its `name` and its `id`, also in place of a member that the form has, and as a member of the form under its place. Here those names and places throw as parts that are not held. The list of the `elements` gives the fields under their places, as each list does.
 - Reason: the spec `missing-parts` has each member that a browser gives and lumeki does not hold throw, so that a test does not go on with `undefined`. A test finds a field with a selector.
-- How: the document does not change, so the names of the fields of a form are known when its node is made. The node of the form and the list of its `elements` get a getter that throws for each of them, as a property of their own that is not enumerable.
+- How: the document does not change, so the names and the count of the fields of a form are known when its node is made. The node of the form and the list of its `elements` get a prototype between them and their class, which holds a getter that throws for each name, and for a form for each place. Two forms, or two lists, with the same names and places share that prototype, so that `assert.deepEqual` of Node.js, which compares the prototypes, still finds two such forms equal.
+- Rejected: those getters as properties of the node and of the list themselves. Vitest reads each property that a value holds itself, enumerable or not, when it copies a value to print it, and the failure of an assertion on a form then showed the error of the getter in place of the form (run).
 - Rejected: a `Proxy` around each form. It would stand between each member of a form and its class.
 - Rejected: giving the field. One name can stand for a field or for a list of them, and `method` of a form would be a field for one page and a text for another.
+- Cost: one prototype for each set of names and places that a process meets, kept for as long as the process runs.
+
+### A number of an attribute is read as the Standard reads it
+
+- `min`, `max` and `step` of a number, and the attribute `value` as the base of the steps, count as the number that they start with: after ASCII whitespace, with a `+` or a `-`, with a point that no digit follows, and with whatever stands after the number. The Standard reads them with its rules for parsing floating-point number values, which take the start of a text (read on 2026-12-25). `min` and `max` of a date count only as a whole valid date.
+- The value of a field of the type number is another matter: it is the empty text unless the whole of it is a valid floating-point number.
+- Found by the comparison with jsdom over random forms: the first code took a `min` only as a whole valid number.
+- Not run: what Chromium answers for a `min` with letters after the number.
+
+### The addresses of an email with `multiple` keep a line break inside
+
+- The Standard cleans the value of an email without `multiple` of its line breaks and of the ASCII whitespace at its ends, and with `multiple` it only takes that whitespace from the ends of each address. A line break inside an address stays, and the address then fails as no address.
+- The sentence of the Standard was read on 2026-12-25 through a summary that a tool made of the page, and not word for word. jsdom answers the same for a value that a test sets (run).
+- Not run: what Chromium answers.
+
+### A value of another kind is refused
+
+- Setting `value`, `checked`, `selected` or `selectedIndex` to a value of another kind than its type names throws a `TypeError` that names the member, `null` among them.
+- Reason: a browser turns such a value into one of the kind, by a rule of its own for each member: `null` is the empty text for `value` of an `input` and of a `textarea` and the text `null` for that of a `select`, which jsdom 31.3.0 gave in a run. Taken as it comes, `null` went on into the entries of a form as the text `null`, where a browser sends the empty text. A test in TypeScript cannot write such a value, and one that does it by another way learns of it at the member.
+- Rejected: turning the value as a browser does. Each member would hold its rule by hand, for values that the types refuse.
+- Rejected: taking the value as it comes. A `FormData` would hold the text `null`.
 
 ### No address is resolved
 
@@ -106,8 +128,11 @@ State of the fields ◀── classes of the fields ──▶ Validity, FormData
 | A `button` with `command` and no `type` | submits | is no submit button |
 | `:disabled` for an option in a disabled `select` | does not match | matches |
 | `readonly` on a checkbox | is checked for validity | is not |
+| `value` of a `select` set to a value that two of its options have | selects both | selects the first |
+| The default value of an email whose `value` stands before `multiple` in the tag | is cleaned as without `multiple` | is cleaned as with it |
 
 - The tests compare with jsdom where the two agree, and name each of these cases with what the Standard says.
+- The last two rows were found by the comparison over random forms, which leaves them out: its options have values of their own, and it writes `multiple` before `value`.
 
 ### Where Chromium and the Standard differ, the Standard holds
 
@@ -120,23 +145,25 @@ The expected values of the scenarios of `forms` and of the new requirement of `f
 | A field with an empty `dirname` | gives an entry with an empty name | gives one only for a `dirname` that is not empty (read) | gives none |
 
 - Not run: what jsdom answers in these three cases.
+- Not run in Chromium: what the building of the unit added to the scenarios after that day, which is a `min`, a `max` and a `step` with characters around the number, a line break inside an address of an email with `multiple`, a field before its form in the `elements`, the places of a form, an empty number and an empty date with a `min` or a `step`, and a `pattern` of an email with `multiple`.
 
 ## The questions of the levels
 
 | Question | Answer |
 | --- | --- |
 | What does each side own? | The page owns the tree. The state of the fields owns what a test set. The classes own no state: each member asks the page and the state. Rust is not touched |
-| What is taken from outside, and what happens on a value that fails? | The values that a test sets. The types take a text for `value`, a boolean for `checked` and `selected` and a number for `selectedIndex`. At run time a value of another kind becomes one as in a browser. A form or a submitter that is none throws a `TypeError` |
+| What is taken from outside, and what happens on a value that fails? | The values that a test sets. The types take a text for `value`, a boolean for `checked` and `selected` and a number for `selectedIndex`. A value of another kind throws a `TypeError` that names the member, and so does a form or a submitter that is none |
 | How far does a failure reach? | One member. A field of a type that is not held fails its own members and the two of its form that need its value |
 | What is compatible? | Nothing is released. Of what the first unit gave, `value` of a field and three selectors stop throwing |
 
 ## Risks / Trade-offs
 
-- [The unit is large: 20 requirements in `forms`] → Each stands for itself and is tested for itself. The value, the choices and the owners come first, since the validity and the `FormData` read them.
+- [The unit is large: 21 requirements in `forms`] → Each stands for itself and is tested for itself. The value, the choices and the owners come first, since the validity and the `FormData` read them.
 - [The rules of a number, of a date and of a mail address are written by hand] → Each has the cases of the Standard in its tests, and a comparison with jsdom over random values.
 - [jsdom is the measure of most answers and is wrong in the places of the table above, and maybe in more] → A difference that a test finds is settled by the Standard, and the test names it.
 - [A test that sets `value` of a hidden field gets an error] → It names the member. A later unit that changes the tree can hold it.
-- [A getter of its own on the node of a form is read by a tool that prints or compares a node, as Vitest and `assert.deepEqual` do] → It is not enumerable, and the test of the first unit that prints and compares an element of each tag gets a form with named fields.
+- [A getter that throws is read by a tool that prints or compares a node, as Vitest does when it copies a value] → The getters stand on a prototype, which Vitest and `assert.deepEqual` do not read, and a test prints and compares a form with named fields and the list of its `elements` with Vitest and with Node.js.
+- [The prototypes of the forms are kept for the whole process] → One for each set of names and places, which a suite of tests meets a bounded number of.
 
 ## How it is tested
 
@@ -150,9 +177,15 @@ One run searched the 24 requirements and 63 scenarios of the three delta specs, 
 
 A second run searched "A field without a text of its own gives its attribute" alone, whose sentence on a field of files changed after the first run, when a run in Chromium showed that setting the empty text does nothing. It returned 10 clauses, 3 clauses shown in part and 1 behavior.
 
+A third run searched "A form tells its fields" alone, whose sentence lost `item()` while the unit was built: the list of `children` holds none. It returned 6 clauses, 1 clause shown in part and 1 behavior.
+
+A fourth run searched "A field of text has the value of a browser" and "A field tells what is wrong with its value", whose sentences on the addresses of an email with `multiple` and on a `min`, a `max` and a `step` of a number changed when the comparison with jsdom differed from them. It returned 46 clauses, 7 clauses not shown in whole or in part, and 3 behaviors. The third and the fourth run were sorted together, and the last line `Ended:` is the end of both.
+
 Ended: 2026-12-24T15:21:28Z
 
 Ended: 2026-12-24T15:22:15Z
+
+Ended: 2026-12-24T20:51:32Z
 
 Cut:
 
@@ -201,7 +234,7 @@ Added:
 | Two elements with one id, and each kind of field | | "The form that a field names", "The form around a field" |
 | The nearest form, for each kind of field | | "The form around a field" |
 | A field inside a form that names another form | | "The fields of a form" |
-| `elements` as a list like that of `children` | "`length`, `item()`, the places from 0 and the elements one after another" | "The fields of a form" |
+| `elements` as a list like that of `children` | "`length`, the places from 0 and the elements one after another" | "The fields of a form" |
 | Behavior: `form.mail` is `undefined` | `missing-parts`: a member that a browser gives and lumeki does not hold throws. The requirement "A field is not given by its name" | "The names of the fields of a form", "A form without a field of that name" |
 | `text` for a type that the Standard does not know | | "The type of an input" |
 | The attributes `submit` and `button` of a `button`, and `commandfor` | | "The type of a button" |
@@ -233,6 +266,18 @@ Added:
 | `querySelectorAll` with a type | | "A test that names a type for what it finds" |
 | Behavior: TypeScript reports `mail.value = …` as an assignment to a read-only member | "They SHALL let a test set the members that the spec `forms` lets it set", and the proposal: these members "are read and set" | "A test that fills a form and sends it" |
 | Behavior: TypeScript reports the `FormData` as a wrong body | "The `FormData` of the package SHALL be for TypeScript a `FormData` of the runtime", and the proposal: "`fetch` takes it" | "A test that fills a form and sends it" |
+| A field before the form that it names, in the order of the document (third run) | | "The fields of a form" has a text field before its form |
+| Behavior: `form[0]` of a form with fields is `undefined` (third run) | `missing-parts`: "Reading or calling a member that a browser gives to a node of that kind … and that lumeki does not hold, SHALL throw". "Reading from a form a place that holds a field SHALL throw an error that names the place" | "The places of the fields of a form" |
+| A value that a test sets to an `input` without a type (fourth run) | | "A value that a test sets" has `<input value="a">` |
+| The default value of text, search, tel, password, email and email with `multiple`, cleaned (fourth run) | | "A default value that is cleaned" names each |
+| `valid` with each flag but `valueMissing` (fourth run) | | "A mail address and a URL", "A pattern", "A number and a date outside their range", "A number off its step" and "A date off its step" read `valid` |
+| A field without `required` (fourth run) | | "A field that is not required" |
+| A `textarea` that is disabled (fourth run) | | "A required field that nobody can fill" |
+| Addresses of an email with `multiple` that are all good (fourth run) | | "A mail address and a URL" has `a@b,c@d` |
+| A number with a `min` and the attribute `value` (fourth run) | | "A number off its step" has `min="1" value="2" step="2"` |
+| Behavior: `value` of a text field that a test sets to `null` is the text `null` (fourth run) | The proposal: "holds the names and values that a browser sends". The requirement "A value of another kind is refused", and the decision of that name | "A value of another kind" |
+| Behavior: a `pattern` is tried on the whole value of an email with `multiple` (fourth run) | "as the Standard sets them". "or each address of an email with `multiple`" | "A pattern" has two addresses that the pattern matches one by one |
+| Behavior: an empty number with a `min` has `rangeUnderflow` (fourth run) | "as the Standard sets them", and the proposal: "tell whether a browser would send the form". "that is not empty", for the range and for the step | "A number and a date outside their range", "A number off its step" |
 
 Asked:
 
@@ -244,6 +289,7 @@ Dropped:
 - "or sets `value` or `selectedIndex` of its `select`" of "An option is selected as in a browser": "A value and a place that a test sets" shows it.
 - "The state of a field that the spec `forms` lets a test set is no part of the document": "A value that a test sets" and "A box that a test checks" show it.
 - `defaultValue` of the six types with the attribute (second run): "Each type that is not held" shows it.
+- The five other clauses of "A form tells its fields" (third run): "The fields of a form" shows each.
 - Behavior: a list of `selectedOptions` that a test kept does not follow the state. No sentence of the unit holds `selectedOptions`, so `missing-parts` has it throw. The scenario that read it reads `selected` of the options now.
 
-Not searched: the requirement "A field is not given by its name" with its two scenarios, the 16 other scenarios that the sorting wrote into `forms`, `finding` and `missing-parts`, and each sentence of the column in the middle.
+Not searched: the requirements "A field is not given by its name" and "A value of another kind is refused" with their four scenarios, the 17 other scenarios that the sorting wrote into `forms`, `finding` and `missing-parts`, and each sentence of the column in the middle.

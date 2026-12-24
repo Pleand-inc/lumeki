@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { type Document, type Element, type Node, parse } from "lumeki";
 import { readTwice } from "lumeki/test/beside-jsdom";
+import { contentOf } from "lumeki/test/holders";
 
 function firstIn(html: string, selector: string) {
   const found = parse(html).querySelector(selector);
@@ -19,7 +20,7 @@ test("reading: Texts, a comment and a template", () => {
   assert.equal(paragraph.textContent, "a b");
   assert.equal(paragraph.firstChild?.textContent, "a ");
   assert.equal(paragraph.childNodes[2].textContent, "c");
-  assert.equal(document.querySelector("template")?.content?.textContent, "d");
+  assert.equal(contentOf(document.querySelector("template"))?.textContent, "d");
   assert.equal(document.textContent, null);
   assert.equal(document.doctype?.textContent, null);
 });
@@ -202,7 +203,7 @@ test("reading: Each kind of node", () => {
     Element: ours.querySelector("p"),
     Text: ours.querySelector("p")?.firstChild,
     Comment: ours.querySelector("p")?.lastChild,
-    DocumentFragment: ours.querySelector("template")?.content,
+    DocumentFragment: contentOf(ours.querySelector("template")),
   };
   const theirsByClass = {
     Document: theirs,

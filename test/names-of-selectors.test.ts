@@ -15,7 +15,7 @@ import { readTwice } from "lumeki/test/beside-jsdom";
 const partsThatAreNotHeld = [
   {
     parts: Array.from(statesThatAreNotHeld, (name) => `:${name}` as const),
-    count: 47,
+    count: 42,
     end: "",
   },
   {

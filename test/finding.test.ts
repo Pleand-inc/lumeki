@@ -2,9 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { array, assert as assertForAll, property } from "fast-check";
-import { parse } from "lumeki";
+import {
+  type Document,
+  HTMLInputElement,
+  HTMLOptionElement,
+  parse,
+} from "lumeki";
 import { attributesWhoseValueHasNoCase } from "lumeki/src/selectors/names";
 import { answersOf, readTwice } from "lumeki/test/beside-jsdom";
+import { allIn, firstIn } from "lumeki/test/fields";
 import { pages, selectors } from "lumeki/test/random-pages-and-selectors";
 import {
   selectorsThatAreHeld,
@@ -205,4 +211,70 @@ test("finding: An unknown part inside a list that forgives", () => {
   const document = parse("<h1>0</h1><p>1<p>2");
   for (const selector of [":is(:unknown, p)", ":where(:unknown, p)"])
     assert.deepEqual(textsOf(document.querySelectorAll(selector)), ["1", "2"]);
+});
+
+function idsFoundBy(document: Document, selector: string) {
+  return idsOf(document.querySelectorAll(selector));
+}
+
+test("finding: A choice that a test changed", () => {
+  const document = parse(
+    '<input type="checkbox" checked id="a"><input type="checkbox" id="b"><input type="radio" name="r" checked id="c"><input type="radio" name="r" id="d"><select><option selected id="e">1</option><option id="f">2</option></select>',
+  );
+  assert.deepEqual(idsFoundBy(document, ":checked"), ["a", "c", "e"]);
+  const [checked, unchecked, , second] = allIn(
+    document,
+    "input",
+    HTMLInputElement,
+  );
+  checked.checked = false;
+  unchecked.checked = true;
+  second.checked = true;
+  firstIn(document, "#f", HTMLOptionElement).selected = true;
+  assert.deepEqual(idsFoundBy(document, ":checked"), ["b", "d", "f"]);
+});
+
+test("finding: What is disabled", () => {
+  const document = parse(
+    '<button disabled id="a"></button><input disabled id="b"><textarea disabled id="c"></textarea><select disabled id="d"><optgroup id="e"><option id="f">1</option></optgroup></select><fieldset disabled id="g"><input id="h"><fieldset id="i"></fieldset></fieldset><select id="enabled"><optgroup disabled id="j"><option id="k">2</option></optgroup><option disabled id="l">3</option></select>',
+  );
+  assert.deepEqual(
+    idsFoundBy(document, ":disabled"),
+    Array.from("abcdefghijkl"),
+  );
+  assert.deepEqual(idsFoundBy(document, ":enabled"), ["enabled"]);
+});
+
+test("finding: What is enabled", () => {
+  const document = parse(
+    '<button id="a"></button><input id="b"><textarea id="c"></textarea><fieldset id="d"></fieldset><select id="e"><optgroup id="f"><option id="g">1</option></optgroup></select><fieldset disabled id="disabled"><legend><select id="h"><option id="i">2</option></select><fieldset id="j"></fieldset></legend></fieldset><label id="k"></label><p id="l"></p>',
+  );
+  assert.deepEqual(idsFoundBy(document, ":enabled"), Array.from("abcdefghij"));
+  assert.deepEqual(idsFoundBy(document, ":disabled"), ["disabled"]);
+});
+
+test("finding: What is required and what is optional", () => {
+  const neverRequired = [
+    "hidden",
+    "range",
+    "color",
+    "submit",
+    "image",
+    "reset",
+    "button",
+  ];
+  const document = parse(
+    `<input required id="a"><input type="checkbox" required id="b"><select required id="c"></select><textarea required id="d"></textarea>${neverRequired
+      .map((type) => `<input type="${type}" required id="${type}">` as const)
+      .join(
+        "",
+      )}<input id="e"><select id="f"></select><textarea id="g"></textarea><p required id="h"></p>` as const,
+  );
+  assert.deepEqual(idsFoundBy(document, ":required"), Array.from("abcd"));
+  assert.deepEqual(idsFoundBy(document, ":optional"), [
+    ...neverRequired,
+    "e",
+    "f",
+    "g",
+  ]);
 });

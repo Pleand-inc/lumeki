@@ -41,35 +41,29 @@ for (const [prototype, name] of [
 for (const [prototype, name, words] of [
   [prototypesOfTheLists.found, "NodeList", "a list of nodes"],
   [prototypesOfTheLists.children, "HTMLCollection", "a list of elements"],
+  [
+    prototypesOfTheLists.elements,
+    "HTMLFormControlsCollection",
+    "a list of fields",
+  ],
+  [prototypesOfTheLists.options, "HTMLOptionsCollection", "a list of options"],
   [prototypesOfTheLists.classes, "DOMTokenList", "a list of classes"],
   [prototypesOfTheLists.attributes, "NamedNodeMap", "a list of attributes"],
   [Attr.prototype, "Attr", "an attribute"],
 ] as const)
   holdOnly(prototype, { members: membersOf(name), nameOf: () => words });
 
-const membersOfOneInterface = new Map([["HTMLTemplateElement", ["content"]]]);
-
-const descriptorsOfOneInterface = new Map(
-  [...membersOfOneInterface].map(([name, members]) => [
-    name,
-    members.map((member) => {
-      const held = Object.getOwnPropertyDescriptor(Element.prototype, member);
-      Reflect.deleteProperty(Element.prototype, member);
-      return { member, held };
-    }),
-  ]),
-);
-
 const classes = new Map([["Element", Element]]);
+
+export function holdAs(name: string, Class: typeof Element) {
+  holdOnly(Class.prototype, { members: membersOf(name), nameOf });
+  classes.set(name, Class);
+}
 
 function classBelow(Above: typeof Element, name: string) {
   const Class = class extends Above {};
   Reflect.deleteProperty(Class.prototype, "constructor");
-  for (const { member, held } of descriptorsOfOneInterface.get(name) ?? [])
-    if (held !== undefined)
-      Object.defineProperty(Class.prototype, member, held);
-  holdOnly(Class.prototype, { members: membersOf(name), nameOf });
-  classes.set(name, Class);
+  holdAs(name, Class);
   return Class;
 }
 

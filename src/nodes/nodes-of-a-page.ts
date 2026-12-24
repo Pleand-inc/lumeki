@@ -1,5 +1,5 @@
+import { classOfATag } from "lumeki/src/forms/elements/classes-of-the-tags";
 import { Comment, Text } from "lumeki/src/nodes/character-data";
-import { classOf } from "lumeki/src/nodes/classes";
 import { Document } from "lumeki/src/nodes/document";
 import { DocumentFragment } from "lumeki/src/nodes/document-fragment";
 import { DocumentType } from "lumeki/src/nodes/document-type";
@@ -41,7 +41,7 @@ export class NodesOfAPage implements Tree {
       const kind = page.kindOf(row);
       if (kind !== "html" && kind !== "svg" && kind !== "mathml")
         throw new TypeError(`an element was wanted, and this is a ${kind}`);
-      const Class = classOf(interfaceOf(kind, page.nameOf(row)));
+      const Class = classOfATag(interfaceOf(kind, page.nameOf(row)));
       return new Class(this, row);
     });
     this.nodeAt = (row) => {

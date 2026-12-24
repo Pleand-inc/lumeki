@@ -834,6 +834,10 @@
       "parents": [],
       "members": ["item", "length"]
     },
+    "HTMLCollectionOf": {
+      "parents": ["HTMLCollectionBase"],
+      "members": ["item", "namedItem"]
+    },
     "HTMLDListElement": {
       "parents": ["HTMLElement"],
       "members": ["addEventListener", "compact", "removeEventListener"]
@@ -953,6 +957,10 @@
         "removeEventListener",
         "size"
       ]
+    },
+    "HTMLFormControlsCollection": {
+      "parents": ["HTMLCollectionBase"],
+      "members": ["namedItem"]
     },
     "HTMLFormElement": {
       "parents": ["HTMLElement"],
@@ -1379,6 +1387,10 @@
         "text",
         "value"
       ]
+    },
+    "HTMLOptionsCollection": {
+      "parents": ["HTMLCollectionOf"],
+      "members": ["add", "length", "remove", "selectedIndex"]
     },
     "HTMLOrSVGElement": {
       "parents": ["HTMLOrSVGOrMathMLElement"],

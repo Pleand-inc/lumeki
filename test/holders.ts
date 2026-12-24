@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 
-import { type Element, parse } from "lumeki";
+import {
+  type Element,
+  HTMLFormElement,
+  HTMLSelectElement,
+  HTMLTemplateElement,
+  parse,
+} from "lumeki";
 import members from "lumeki/src/members-of-the-dom.json" with { type: "json" };
 
 const interfaces = new Map(Object.entries(members.interfaces));
@@ -62,13 +68,45 @@ export function everyMemberOf(name: string) {
   );
 }
 
+export function contentOf(template: Element | null | undefined) {
+  return template instanceof HTMLTemplateElement ? template.content : undefined;
+}
+
+export function formWithFieldsUnderNames() {
+  const form = parse(
+    '<form><input name="mail"><input id="code"></form>',
+  ).querySelector("form");
+  assert.ok(form instanceof HTMLFormElement);
+  return [form, form.elements];
+}
+
+function listsOfFields() {
+  const document = parse("<form><select><option>a</option></select></form>");
+  const form = document.querySelector("form");
+  const select = document.querySelector("select");
+  assert.ok(form instanceof HTMLFormElement);
+  assert.ok(select instanceof HTMLSelectElement);
+  return [
+    {
+      type: "HTMLFormControlsCollection",
+      kind: "a list of fields",
+      holder: form.elements,
+    },
+    {
+      type: "HTMLOptionsCollection",
+      kind: "a list of options",
+      holder: select.options,
+    },
+  ];
+}
+
 export function holdersBesideTheElements() {
   const document = parse(
     '<!doctype html><p class="a">b<!--c--></p><template></template>',
   );
   const { doctype } = document;
   const paragraph = document.querySelector("p");
-  const fragment = document.querySelector("template")?.content;
+  const fragment = contentOf(document.querySelector("template"));
   assert.ok(doctype);
   assert.ok(paragraph);
   assert.ok(fragment);
@@ -76,6 +114,7 @@ export function holdersBesideTheElements() {
   assert.ok(firstChild);
   assert.ok(lastChild);
   return [
+    ...listsOfFields(),
     { type: "Document", kind: "a document", holder: document },
     { type: "DocumentType", kind: "a doctype", holder: doctype },
     { type: "DocumentFragment", kind: "a fragment", holder: fragment },

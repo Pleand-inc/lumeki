@@ -46,7 +46,7 @@ What this does not do:
 - It changes no document, as before. A member that a browser writes into an attribute throws when it is set: `disabled`, `required`, `name`, and `value` of a hidden field, of a button and of a checkbox.
 - `tooLong` and `tooShort` are never true, as in a browser for a value that a script sets. `setCustomValidity` is not held.
 - A field of files holds no file, and the `FormData` of a form throws when a field of it has a `dirname` that is not empty.
-- A form gives no field under its name. `form.mail` and `form.elements.mail` throw as parts that are not held, where a browser gives the field named `mail`.
+- A form gives no field under its name. `form.mail` and `form.elements.mail` throw as parts that are not held, where a browser gives the field named `mail`, and so does a place of the form that holds a field, such as `form[0]`.
 - A field whose form the parser alone knows, as for a form that stands right inside a `table`, has no form. jsdom gives none either, and a browser gives that form.
 - It is not published.
 

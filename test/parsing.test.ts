@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { parse } from "lumeki";
 import { memoryOfTheParser } from "lumeki/src/parser";
 import { casesOfWholeDocuments } from "lumeki/test/cases-of-html5lib";
+import { contentOf } from "lumeki/test/holders";
 import { treeAsHtml5libWritesIt } from "lumeki/test/tree-as-html5lib-writes-it";
 
 const casesThatTheParserFails = new Set([
@@ -112,7 +113,7 @@ test("parsing: A template that declares a shadow root", () => {
   ).querySelector("div");
   const template = division?.firstElementChild;
   assert.equal(template?.localName, "template");
-  assert.equal(template.content?.firstElementChild?.outerHTML, "<p>a</p>");
+  assert.equal(contentOf(template)?.firstElementChild?.outerHTML, "<p>a</p>");
   assert.equal(division?.shadowRoot, null);
 });
 

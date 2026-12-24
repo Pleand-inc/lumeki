@@ -1,5 +1,9 @@
 import { parse } from "lumeki";
-import { elementOf, tagsOfEachKind } from "lumeki/test/holders";
+import {
+  elementOf,
+  formWithFieldsUnderNames,
+  tagsOfEachKind,
+} from "lumeki/test/holders";
 import { expect, test } from "vitest";
 
 const document = parse('<p class="a">b</p>');
@@ -23,6 +27,10 @@ test("a list", () => {
 
 test("an element of each tag", () => {
   expect(tagsOfEachKind().map((tag) => elementOf(tag))).toBeNull();
+});
+
+test("a form with fields under names", () => {
+  expect(formWithFieldsUnderNames()).toBeNull();
 });
 
 test("elements that differ", () => {

@@ -6,7 +6,7 @@ A test fills in the fields of a page and learns what a browser would send.
 
 ### Requirement: A field of text has the value of a browser
 
-`value` of a `textarea`, and of an `input` of the types text, search, tel, url, email, password, number and date, without a type or with one that the HTML Standard does not know, SHALL be the default value until a test sets it, and from then on the value that was set. The default value is the attribute `value` of an `input`, or the empty text without it, and the text inside a `textarea`, and `defaultValue` SHALL give it as it stands. Each value, the default one included, SHALL be cleaned as the Standard says for the type: without its line breaks for text, search, tel and password, without them and without the ASCII whitespace at both ends for url and email, with each address of an email with `multiple` cleaned so, as the empty text for a number that is no valid floating-point number and for a date that is no valid date, and with one line feed for each line break of a `textarea`.
+`value` of a `textarea`, and of an `input` of the types text, search, tel, url, email, password, number and date, without a type or with one that the HTML Standard does not know, SHALL be the default value until a test sets it, and from then on the value that was set. The default value is the attribute `value` of an `input`, or the empty text without it, and the text inside a `textarea`, and `defaultValue` SHALL give it as it stands. Each value, the default one included, SHALL be cleaned as the Standard says for the type: without its line breaks for text, search, tel and password, without them and without the ASCII whitespace at both ends for url and email, with each address of an email with `multiple` without the ASCII whitespace at both ends, which leaves a line break inside an address, as the empty text for a number that is no valid floating-point number and for a date that is no valid date, and with one line feed for each line break of a `textarea`.
 
 #### Scenario: The value that the page gives
 
@@ -15,18 +15,18 @@ A test fills in the fields of a page and learns what a browser would send.
 
 #### Scenario: A value that a test sets
 
-- **WHEN** a test sets `value` of an `input` of each of those types with a value, and of a `textarea` with a text, to another value that fits the type
+- **WHEN** a test sets `value` of an `input` of each of those types with a value, of `<input value="a">`, and of a `textarea` with a text, to another value that fits the type
 - **THEN** `value` of each is what was set, `defaultValue` and the attribute or the text are what they were, and the HTML of the page is what it was
 
 #### Scenario: A value that is cleaned
 
-- **WHEN** a test sets a text with a line break in a field of each of the types text, search, tel and password, a URL and a mail address with a line break inside and spaces around them, two addresses with spaces around a comma in an email with `multiple`, `abc`, ` 1` and `1e3` in a number, `2026-02-30` and `2026-02-28` in a date, and a text with a carriage return, a line feed and both in a `textarea`
-- **THEN** the first four hold the text without the break, the URL and the addresses stand without the break and the spaces, the number holds the empty text twice and then `1e3`, the date holds the empty text and then `2026-02-28`, and the `textarea` holds three line feeds
+- **WHEN** a test sets a text with a line break in a field of each of the types text, search, tel and password, a URL and a mail address with a line break inside and spaces around them, two addresses with spaces around a comma and then an address with a line break inside in an email with `multiple`, `abc`, ` 1` and `1e3` in a number, `2026-02-30` and `2026-02-28` in a date, and a text with a carriage return, a line feed and both in a `textarea`
+- **THEN** the first four hold the text without the break, the URL and the address stand without the break and the spaces, the email with `multiple` holds the two addresses without the spaces and then the address with its break, the number holds the empty text twice and then `1e3`, the date holds the empty text and then `2026-02-28`, and the `textarea` holds three line feeds
 
 #### Scenario: A default value that is cleaned
 
-- **WHEN** a page holds `<input type="number" value="abc">`, `<input type="date" value="x">` and a url whose attribute has a line feed inside and spaces around
-- **THEN** `value` of the first two is the empty text and that of the third has neither the line feed nor the spaces, and `defaultValue` of each is the attribute
+- **WHEN** a page holds `<input type="number" value="abc">`, `<input type="date" value="x">`, a field of each of the types text, search, tel and password whose attribute has a line feed inside, a url and an email whose attribute has a line feed inside and spaces around, and an email with `multiple` whose attribute holds two addresses with spaces around a comma
+- **THEN** `value` of the first two is the empty text, that of the next four has no line feed, that of the url and of the email has neither the line feed nor the spaces, that of the email with `multiple` holds the two addresses without the spaces, and `defaultValue` of each is the attribute
 
 #### Scenario: A type that the Standard does not know
 
@@ -197,12 +197,12 @@ Reading and setting `value`, and reading `validity` and `willValidate` and calli
 
 ### Requirement: A form tells its fields
 
-`elements` of a `form` SHALL give, in the order of the document, each `button`, `fieldset`, `input`, `object`, `output`, `select` and `textarea` whose `form` it is, but an `input` of the type image, as a list with what the list of `children` has: `length`, `item()`, the places from 0 and the elements one after another. `length` of a `form` SHALL be their count.
+`elements` of a `form` SHALL give, in the order of the document, each `button`, `fieldset`, `input`, `object`, `output`, `select` and `textarea` whose `form` it is, but an `input` of the type image, as a list with what the list of `children` has: `length`, the places from 0 and the elements one after another. `length` of a `form` SHALL be their count.
 
 #### Scenario: The fields of a form
 
-- **WHEN** a form holds a `fieldset` with a text field, an `input` of the type image, a `select` with an option, a `button`, an `output`, an `object`, a `label` and a field that names another form, and a `textarea` after the form names it
-- **THEN** `elements` holds the `fieldset`, the text field, the `select`, the `button`, the `output`, the `object` and the `textarea`, in this order, by `item()`, by their places and one after another, and its `length` and that of the form are 7
+- **WHEN** a form holds a `fieldset` with a text field, an `input` of the type image, a `select` with an option, a `button`, an `output`, an `object`, a `label` and a field that names another form, and a text field before the form and a `textarea` after it name it
+- **THEN** `elements` holds the text field before the form, the `fieldset`, the text field, the `select`, the `button`, the `output`, the `object` and the `textarea`, in this order, by their places and one after another, and its `length` and that of the form are 8
 
 #### Scenario: A form without fields
 
@@ -211,7 +211,7 @@ Reading and setting `value`, and reading `validity` and `willValidate` and calli
 
 ### Requirement: A field is not given by its name
 
-A browser gives a field of a form under its `name` and its `id`, as a member of the form and of its `elements`, also in place of a member that the form has. Reading such a name from a form or from its `elements` SHALL throw an error that names it, also when lumeki holds a member of that name.
+A browser gives a field of a form under its `name` and its `id`, as a member of the form and of its `elements`, also in place of a member that the form has. Reading such a name from a form or from its `elements` SHALL throw an error that names it, also when lumeki holds a member of that name. A browser gives the fields under their places too, as members of the form itself. Reading from a form a place that holds a field SHALL throw an error that names the place, and a place after the last field SHALL give `undefined`.
 
 #### Scenario: The names of the fields of a form
 
@@ -222,6 +222,11 @@ A browser gives a field of a form under its `name` and its `id`, as a member of 
 
 - **WHEN** a form holds `<input name="mail">`, and a test reads `method` and `whatever` of the form
 - **THEN** the first is `get`, and the second `undefined`
+
+#### Scenario: The places of the fields of a form
+
+- **WHEN** a form holds two fields, and a test reads `0`, `1` and `2` of the form and makes an array from the form with `Array.from`
+- **THEN** `0` and `1` throw an error that names the place, `2` is `undefined`, and `Array.from` throws that error for the place 0
 
 ### Requirement: A field gives what its attributes say
 
@@ -266,9 +271,9 @@ These members SHALL give the attribute of their name, a text as it stands, or th
 
 - `valueMissing` is set for a field with `required` that is one of these: a field of text or a `textarea` that has the empty value and is neither disabled nor `readonly`; a checkbox that is not checked; a radio button whose group has none checked, also when another one of the group is the required one; a field of files; a `select` with no option selected or with only its placeholder. The placeholder is the first option of a `select` without `multiple` and with a display size of 1, when that option has the empty value and stands outside an `optgroup`.
 - `typeMismatch` is set for a url that is not empty and no absolute URL, and for an email that is not empty and no address by the expression of the Standard, of which each address is tried with `multiple`.
-- `patternMismatch` is set for a text, search, url, tel, email or password that is not empty and that `pattern` does not match, as an expression with the flag `v` that has to match the whole value. A pattern that is no such expression is passed over.
-- `rangeUnderflow` and `rangeOverflow` are set for a number or a date below `min` or above `max`. A `min` or a `max` that is no number or no date is passed over.
-- `stepMismatch` is set for a number or a date whose distance from the base is no multiple of `step`. The base is `min`, or without a `min` that counts the attribute `value`, or without both zero and 1970-01-01. `step` counts numbers and days, is 1 when it is missing or no number above zero, and `any` turns the flag off.
+- `patternMismatch` is set for a text, search, url, tel, email or password that is not empty and that `pattern` does not match, as an expression with the flag `v` that has to match the whole value, or each address of an email with `multiple`. A pattern that is no such expression is passed over.
+- `rangeUnderflow` and `rangeOverflow` are set for a number or a date that is not empty and stands below `min` or above `max`. A `min` or a `max` of a number counts as the number that it starts with, after ASCII whitespace and a sign, as the Standard reads it, and one of a date counts when the whole of it is a valid date. A `min` or a `max` that is neither is passed over.
+- `stepMismatch` is set for a number or a date that is not empty and whose distance from the base is no multiple of `step`. The base is `min`, or without a `min` that counts the attribute `value`, or without both zero and 1970-01-01. `step` counts numbers and days, is read as a `min` of a number is, is 1 when it is missing or no number above zero, and `any` turns the flag off.
 - `tooLong`, `tooShort`, `badInput` and `customError` are never set.
 
 #### Scenario: A required field of text without a value
@@ -288,8 +293,13 @@ These members SHALL give the attribute of their name, a text as it stands, or th
 
 #### Scenario: A required field that nobody can fill
 
-- **WHEN** a required empty text field is disabled, another has `readonly`, and a required empty `textarea` has `readonly`
+- **WHEN** a required empty text field is disabled, another has `readonly`, a required empty `textarea` has `readonly`, and another is disabled
 - **THEN** `valueMissing` is `false` for each
+
+#### Scenario: A field that is not required
+
+- **WHEN** a text field and a `textarea` with the empty value, a checkbox that is not checked, a radio button whose group has none checked, a field of files and a `select` with only its placeholder have no `required`
+- **THEN** `valueMissing` is `false` and `valid` is `true` for each
 
 #### Scenario: A select whose selected option is no placeholder
 
@@ -298,28 +308,28 @@ These members SHALL give the attribute of their name, a text as it stands, or th
 
 #### Scenario: A mail address and a URL
 
-- **WHEN** an email holds `a@b`, then `a`, then the empty text, an email with `multiple` holds `a@b, c`, and a url holds `https://a.example/`, then `a.example`, then the empty text
-- **THEN** `typeMismatch` is `false`, `true`, `false`, then `true`, then `false`, `true`, `false`
+- **WHEN** an email holds `a@b`, then `a`, then the empty text, an email with `multiple` holds `a@b, c` and then `a@b,c@d`, and a url holds `https://a.example/`, then `a.example`, then the empty text
+- **THEN** `typeMismatch` is `false`, `true`, `false`, then `true`, `false`, then `false`, `true`, `false`, and `valid` is the opposite each time
 
 #### Scenario: A pattern
 
-- **WHEN** a field of each of the types text, search, url, tel, email and password has a `pattern` that matches a part of its value and not the whole, a text field with `pattern="[0-9]{3}"` holds `123` and then the empty text, a text field with `pattern="["` holds `x`, a text field with a pattern that takes the lower-case letters out of the letters, which the flag `v` alone reads, holds `A` and then `a`, and a number with `pattern="x"` holds `1`
-- **THEN** `patternMismatch` is `true` for each of the six, `false` twice, `false`, `false` and then `true`, and `false`
+- **WHEN** a field of each of the types text, search, url, tel, email and password has a `pattern` that matches a part of its value and not the whole, a text field with `pattern="[0-9]{3}"` holds `123` and then the empty text, a text field with `pattern="["` holds `x`, a text field with a pattern that takes the lower-case letters out of the letters, which the flag `v` alone reads, holds `A` and then `a`, a number with `pattern="x"` holds `1`, and an email with `multiple` and `pattern="[^,]+@a\.example"` holds `x@a.example,y@a.example`
+- **THEN** `patternMismatch` is `true` for each of the six, `false` twice, `false`, `false` and then `true`, `false`, and `false`, and `valid` is `false` each time that the flag is `true`
 
 #### Scenario: A number and a date outside their range
 
-- **WHEN** a number with `min="2" max="4"` holds `1`, `3` and `5`, a date with `min="2026-01-10" max="2026-01-20"` holds `2026-01-09`, `2026-01-15` and `2026-01-21`, and a number and a date with `min="x" max="y"` hold `5` and `2026-01-05`
-- **THEN** each of the first two has `rangeUnderflow` for its first value, neither flag for its second, and `rangeOverflow` for its third, and the last two have neither
+- **WHEN** a number with `min="2" max="4"` holds `1`, `3` and `5`, a date with `min="2026-01-10" max="2026-01-20"` holds `2026-01-09`, `2026-01-15` and `2026-01-21`, a number and a date with `min="x" max="y"` hold `5` and `2026-01-05`, a number with `min=" +2abc" max="4.x"` holds `1`, `3` and `5`, a date with `min="2026-01-10x"` holds `2026-01-09`, and a number with `min="2"` and a date with `min="2026-01-10"` are empty
+- **THEN** each of the first two has `rangeUnderflow` for its first value, neither flag for its second, and `rangeOverflow` for its third, the next two have neither, the number after them answers as the first number does, the date after it and the two empty fields have neither, and `valid` is `false` with a flag and `true` without one
 
 #### Scenario: A number off its step
 
-- **WHEN** `<input type="number" value="1.5">` is read, and a number holds, with `min="1" step="2"`, `3` and then `4`, with `step="0.1"`, `0.3` and then `0.35`, without a `step`, `2` and then `1.5`, with `step="any"`, `0.3`, with each of `step="x"`, `step="0"` and `step="-2"`, `3` and then `1.5`, and with `min="x" step="2"`, `4` and then `3`
-- **THEN** `stepMismatch` is `false`, then for each pair `false` and `true`, but `false` alone for `any`
+- **WHEN** `<input type="number" value="1.5">` is read, and a number holds, with `min="1" step="2"`, `3` and then `4`, with `step="0.1"`, `0.3` and then `0.35`, without a `step`, `2` and then `1.5`, with `step="any"`, `0.3`, with each of `step="x"`, `step="0"` and `step="-2"`, `3` and then `1.5`, with `min="x" step="2"`, `4` and then `3`, with `step=" 2x"`, `4` and then `3`, with `min="1" value="2" step="2"`, `3` and then `4`, and with `min="1" step="2"`, the empty text
+- **THEN** `stepMismatch` is `false`, then for each pair `false` and `true`, but `false` alone for `any` and for the empty text, and `valid` is the opposite each time
 
 #### Scenario: A date off its step
 
 - **WHEN** a date holds, with `min="2026-01-01" step="7"`, `2026-01-08` and then `2026-01-09`, with `value="2026-01-01" step="7"`, the same two, with `step="7"` alone, `1970-01-08` and then `1970-01-09`, and without a `step`, `2026-01-02`
-- **THEN** `stepMismatch` is `false` and `true` for each pair, and `false` for the last
+- **THEN** `stepMismatch` is `false` and `true` for each pair, and `false` for the last, and `valid` is the opposite each time
 
 #### Scenario: Flags that are never set
 
@@ -415,3 +425,12 @@ These members SHALL give the attribute of their name, a text as it stands, or th
 
 - **WHEN** a test makes `new FormData()`, appends an entry to the `FormData` of a form with one field, and makes a `Request` with it as its body
 - **THEN** the first is empty and an instance of the `FormData` of the runtime, and the body of the request holds the names and the values of the field and of the entry as `multipart/form-data`
+
+### Requirement: A value of another kind is refused
+
+A member that a test sets takes the kind of value that its type names: a text for `value`, a boolean for `checked` and `selected`, and a number for `selectedIndex`. A value of another kind, `null` among them, SHALL throw a `TypeError` that names the member, and leave the state as it was. A browser turns such a value into one of the kind.
+
+#### Scenario: A value of another kind
+
+- **WHEN** a test sets `value` of a text field and of a `textarea` to `null` and then to `5`, `value` of a `select` to `null`, `checked` of a checkbox and `selected` of an option to the text `yes`, and `selectedIndex` of a `select` to the text `1`
+- **THEN** each throws a `TypeError` that names the member, and `value`, `checked`, `selected` and `selectedIndex` are what they were
