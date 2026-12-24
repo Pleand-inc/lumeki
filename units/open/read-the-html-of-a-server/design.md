@@ -77,7 +77,7 @@ A row holds the kind of the node, its name, its parent, the node before it, the 
 
 ### One instance serves the pages of a process, until it fails or grows past 4 MB
 
-- Reason: a page of 20 nodes took 0.09 ms with an instance that is kept, and 0.22 ms with a new one for each page. The memory of an instance never shrinks, and Node.js does not count it in `process.memoryUsage()`: a page of 1.6 MB left 43 MB.
+- Reason: a page of 20 nodes took 0.09 ms with an instance that is kept, and 0.22 ms with a new one for each page. The memory of an instance never shrinks, and `process.memoryUsage()` of Node.js counts it in `rss` alone, not in the heap, in `external` or in `arrayBuffers` (run): a page of 1.6 MB left 43 MB.
 - 4 MB, because a page of up to about 4,500 nodes stays below it, and above it a new instance costs little beside the parsing: 4.4 ms against 4.2 ms for 6,000 nodes, and 11.8 ms against 9.0 ms for 12,000. What a process keeps for the parser is then less than two pages of 12,000 nodes take.
 - An instance that failed is dropped, since nothing tells what its memory then holds.
 
