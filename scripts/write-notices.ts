@@ -1,13 +1,9 @@
 import { writeFileSync } from "node:fs";
 
 import {
-  folderOfLicenceTexts,
-  metadataOfTheParser,
+  librariesOfTheParser,
   noticesFor,
   pathOfTheNotices,
 } from "lumeki/scripts/notices";
 
-writeFileSync(
-  pathOfTheNotices,
-  noticesFor(metadataOfTheParser(), folderOfLicenceTexts),
-);
+writeFileSync(pathOfTheNotices, noticesFor(librariesOfTheParser()));

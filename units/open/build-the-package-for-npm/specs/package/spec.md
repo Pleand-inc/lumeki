@@ -70,22 +70,47 @@ The `package.json` of the repository and of the packed file SHALL hold `private`
 
 ### Requirement: The notices name what the parser is built from
 
-`THIRD-PARTY-NOTICES.md` SHALL hold, for each crate that the parser depends on for WebAssembly, lumeki's own crate and the crates of build scripts and of tests left out, the name of the crate, its version, its licence as the crate states it, the address of its source, and each licence file that the crate carries, as it stands there. A crate that carries no licence file SHALL have the text of its licence from `parser/licences/`.
+`THIRD-PARTY-NOTICES.md` SHALL hold, for each crate that the parser depends on for WebAssembly, lumeki's own crate and the crates of build scripts and of tests left out, the name of the crate, its version, its licence as the crate states it, the address of its source, and each licence file that the crate carries, as it stands there. A licence file is a file at the top of the crate whose name starts with `LICENSE`, `LICENCE`, `COPYING`, `NOTICE`, `UNLICENSE` or `COPYRIGHT`, in capital or small letters. A crate that carries no licence file SHALL have the text of its licence from `parser/licences/`. A crate that the parser reaches only by a feature that another crate of the workspace turns on is not one of them. The notices SHALL also hold the standard library of Rust at the version of the toolchain that builds the parser, with its licence, the address of its source and the licence files of `parser/licences/standard-library/`, as one block that names no crate that the standard library is itself built from.
 
 #### Scenario: The notices as they stand
 
 - **WHEN** `pnpm run notices:check` is run in the repository
 - **THEN** it ends with 0
 
+#### Scenario: The crates that the parser names
+
+- **WHEN** the notices of the repository are read
+- **THEN** they hold a block for each dependency that `parser/Cargo.toml` names, at the version that it names
+
+#### Scenario: A crate of a build script
+
+- **WHEN** the notices of the repository are read, while `cargo tree` names `phf_codegen` under the parser as the dependency of a build script alone
+- **THEN** they hold no block for `phf_codegen` and none for `lumeki-parser`
+
 #### Scenario: The licence files of a crate
 
 - **WHEN** the notices are written for a crate that carries a file `LICENSE-MIT` with a copyright line of its own and a file `LICENSE-APACHE`
 - **THEN** the block of that crate holds its name, its version, its licence, the address of its source and both files with each line as it stands
 
+#### Scenario: A licence file of another name
+
+- **WHEN** the notices are written for a crate that carries the files `LICENSE`, `licence.txt`, `COPYING`, `NOTICE`, `UNLICENSE`, `COPYRIGHT` and `README.md`
+- **THEN** the block of that crate holds each of them but `README.md`
+
 #### Scenario: A crate without a licence file
 
 - **WHEN** the notices are written for a crate under MPL-2.0 that carries no licence file, and for a crate without one whose licence `parser/licences/` does not hold
 - **THEN** the block of the first holds the text of `parser/licences/MPL-2.0.txt`, and the second fails with the name of the crate and of its licence
+
+#### Scenario: A crate that only another crate of the workspace asks for
+
+- **WHEN** the notices of the repository are read, while `cargo tree` names `serde` under the crate of the bindings and not under the parser
+- **THEN** they hold no block for `serde`
+
+#### Scenario: The standard library of Rust
+
+- **WHEN** the notices are written for the standard library of Rust
+- **THEN** its block names the version that `parser/rust-toolchain.toml` names, the licence `MIT OR Apache-2.0`, the address of its source and the files `LICENSE-APACHE` and `LICENSE-MIT` of `parser/licences/standard-library/`, and it is the last block of the notices of the repository
 
 ### Requirement: A check holds the notices to the parser
 

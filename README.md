@@ -51,7 +51,7 @@ The checks of a pull request are in `.github/workflows/check.yml`.
 
 `src/members-of-the-dom.json` holds the members that a browser gives to each kind of node. `pnpm run members:write` writes it again after a new version of TypeScript.
 
-`THIRD-PARTY-NOTICES.md` holds the licence of each crate that the parser is built from. `pnpm run notices:write` writes it again after `parser/Cargo.lock` changed, and `pnpm run notices:check` fails while it differs.
+`THIRD-PARTY-NOTICES.md` holds the licence of each crate that the parser is built from, and of the standard library of Rust. `pnpm run notices:write` writes it again after `parser/Cargo.lock` or the toolchain changed, and `pnpm run notices:check` fails while it differs.
 
 ## Licence
 

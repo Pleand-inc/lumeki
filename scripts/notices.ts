@@ -4,86 +4,86 @@ import { dirname, join } from "node:path";
 
 import { z } from "zod";
 
-const metadataOfCargo = z.object({
-  packages: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      version: z.string(),
-      license: z.string().nullable(),
-      repository: z.string().nullable(),
-      manifest_path: z.string(),
-    }),
-  ),
-  resolve: z.object({
-    root: z.string(),
-    nodes: z.array(
-      z.object({
-        id: z.string(),
-        deps: z.array(
-          z.object({
-            pkg: z.string(),
-            dep_kinds: z.array(z.object({ kind: z.string().nullable() })),
-          }),
-        ),
-      }),
-    ),
-  }),
+const crateOfCargo = z.object({
+  name: z.string(),
+  version: z.string(),
+  license: z.string().nullable(),
+  repository: z.string().nullable(),
+  source: z.string().nullable(),
+  manifest_path: z.string(),
 });
 
-export type MetadataOfCargo = z.infer<typeof metadataOfCargo>;
+const metadataOfCargo = z.object({ packages: z.array(crateOfCargo) });
 
-type Crate = MetadataOfCargo["packages"][number];
+export type Crate = z.infer<typeof crateOfCargo>;
 
 const root = join(import.meta.dirname, "..");
+const parser = join(root, "parser");
+const targetOfTheParser = "wasm32-unknown-unknown";
 
 export const pathOfTheNotices = join(root, "THIRD-PARTY-NOTICES.md");
 
-export const folderOfLicenceTexts = join(root, "parser", "licences");
+export const folderOfLicenceTexts = join(parser, "licences");
 
-export function metadataOfTheParser() {
-  const { error, status, stdout } = spawnSync(
-    "cargo",
-    [
-      "metadata",
-      "--format-version",
-      "1",
-      "--locked",
-      "--filter-platform",
-      "wasm32-unknown-unknown",
-      "--manifest-path",
-      join(root, "parser", "Cargo.toml"),
-    ],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-  );
+type CommandOfRust = "cargo" | "rustc";
+
+function answerOf(command: CommandOfRust, given: string[]) {
+  const { error, status, stdout } = spawnSync(command, given, {
+    cwd: parser,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
   if (error !== undefined) throw error;
-  if (status !== 0) throw new Error("cargo metadata failed for the parser");
-  return metadataOfCargo.parse(JSON.parse(stdout));
+  if (status !== 0)
+    throw new Error(`${command} ${given[0]} failed for the parser`);
+  return stdout;
 }
 
-function idsThatAreBuiltIn({ resolve }: MetadataOfCargo) {
-  const depsOf = new Map(resolve.nodes.map(({ id, deps }) => [id, deps]));
-  const found = new Set<string>();
-  const waiting = [resolve.root];
-  for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
-    if (found.has(id)) continue;
-    found.add(id);
-    for (const { pkg, dep_kinds: kinds } of depsOf.get(id) ?? [])
-      if (kinds.some(({ kind }) => kind === null)) waiting.push(pkg);
-  }
-  found.delete(resolve.root);
-  return found;
+function titleOf({ name, version }: Pick<Crate, "name" | "version">) {
+  return `${name} ${version}` as const;
 }
 
-function cratesOf(metadata: MetadataOfCargo) {
-  const ids = idsThatAreBuiltIn(metadata);
-  return metadata.packages
-    .filter(({ id }) => ids.has(id))
-    .toSorted(
-      (one, other) =>
-        one.name.localeCompare(other.name, "en") ||
-        one.version.localeCompare(other.version, "en"),
-    );
+function titlesOfTheLinkedCrates() {
+  return new Set(
+    answerOf("cargo", [
+      "tree",
+      "--locked",
+      "--package",
+      "lumeki-parser",
+      "--edges",
+      "normal",
+      "--target",
+      targetOfTheParser,
+      "--prefix",
+      "none",
+      "--format",
+      "{p}",
+    ])
+      .split("\n")
+      .map((line) => line.split(" ", 2).join(" ").replace(" v", " ")),
+  );
+}
+
+function cratesOfTheParser() {
+  const linked = titlesOfTheLinkedCrates();
+  return metadataOfCargo
+    .parse(
+      JSON.parse(
+        answerOf("cargo", [
+          "metadata",
+          "--locked",
+          "--format-version",
+          "1",
+          "--filter-platform",
+          targetOfTheParser,
+        ]),
+      ),
+    )
+    .packages.filter(
+      (crate) => crate.source !== null && linked.has(titleOf(crate)),
+    )
+    .toSorted((one, other) => titleOf(one).localeCompare(titleOf(other), "en"));
 }
 
 const startOfALicenceFile =
@@ -94,8 +94,7 @@ interface LicenceFile {
   text: string;
 }
 
-function filesOfTheCrate({ manifest_path: manifest }: Crate) {
-  const folder = dirname(manifest);
+function licenceFilesIn(folder: string) {
   return readdirSync(folder)
     .filter((name) => startOfALicenceFile.test(name))
     .toSorted()
@@ -112,8 +111,7 @@ type StatedPart = "license" | "repository";
 
 function statedBy(crate: Crate, part: StatedPart) {
   const stated = crate[part];
-  if (stated === null)
-    throw new Error(`${crate.name} ${crate.version} states no ${part}`);
+  if (stated === null) throw new Error(`${titleOf(crate)} states no ${part}`);
   return stated;
 }
 
@@ -123,14 +121,49 @@ function fileOfTheLicence(crate: Crate, texts: string) {
   const path = join(texts, name);
   if (!existsSync(path))
     throw new Error(
-      `${crate.name} ${crate.version} carries no licence file, and ${texts} holds no text of ${license}`,
+      `${titleOf(crate)} carries no licence file, and ${texts} holds no text of ${license}`,
     );
   return [{ name, text: readFileSync(path, "utf8") } satisfies LicenceFile];
 }
 
-function licenceFilesOf(crate: Crate, texts: string) {
-  const carried = filesOfTheCrate(crate);
-  return carried.length > 0 ? carried : fileOfTheLicence(crate, texts);
+interface Library {
+  title: string;
+  stated: string[];
+  files: LicenceFile[];
+}
+
+export function libraryOf(crate: Crate, texts: string) {
+  const carried = licenceFilesIn(dirname(crate.manifest_path));
+  return {
+    title: titleOf(crate),
+    stated: [
+      `- Licence: ${statedBy(crate, "license")}` as const,
+      `- Source: ${statedBy(crate, "repository")}` as const,
+      `- Crate: https://crates.io/crates/${crate.name}/${crate.version}` as const,
+    ],
+    files: carried.length > 0 ? carried : fileOfTheLicence(crate, texts),
+  } satisfies Library;
+}
+
+export function standardLibraryOfRust() {
+  const [, version] = answerOf("rustc", ["--version"]).split(" ");
+  return {
+    title: `The standard library of Rust ${version}` as const,
+    stated: [
+      "- Licence: MIT OR Apache-2.0",
+      "- Source: https://github.com/rust-lang/rust",
+    ],
+    files: licenceFilesIn(join(folderOfLicenceTexts, "standard-library")),
+  } satisfies Library;
+}
+
+export function librariesOfTheParser() {
+  return [
+    ...cratesOfTheParser().map((crate) =>
+      libraryOf(crate, folderOfLicenceTexts),
+    ),
+    standardLibraryOfRust(),
+  ];
 }
 
 function asACodeBlock(text: string) {
@@ -143,20 +176,14 @@ function asACodeBlock(text: string) {
     .join("\n");
 }
 
-function headingOf({ name, version }: Crate) {
-  return `${name} ${version}` as const;
-}
-
-function blockOf(crate: Crate, texts: string) {
+function blockOf({ title, stated, files }: Library) {
   return [
-    `## ${headingOf(crate)}` as const,
+    `## ${title}` as const,
     "",
-    `- Licence: ${statedBy(crate, "license")}` as const,
-    `- Source: ${statedBy(crate, "repository")}` as const,
-    `- Crate: https://crates.io/crates/${crate.name}/${crate.version}` as const,
-    ...licenceFilesOf(crate, texts).flatMap(({ name, text }) => [
+    ...stated,
+    ...files.flatMap(({ name, text }) => [
       "",
-      `### ${name} of ${headingOf(crate)}` as const,
+      `### ${name} of ${title}` as const,
       "",
       asACodeBlock(text),
     ]),
@@ -167,17 +194,15 @@ function blockOf(crate: Crate, texts: string) {
 const head = [
   "# Third-party notices",
   "",
-  "The WebAssembly file of the parser of lumeki (`parser/out/parser_bg.wasm`) is built from the crates below. Each block gives the licence of a crate as the crate states it, where its source is, and the licence files that the crate carries.",
+  "The WebAssembly file of the parser of lumeki (`parser/out/parser_bg.wasm`) is built from the crates below and from the standard library of Rust. Each block gives the licence as its crate states it, where the source is, and the licence files that the crate carries.",
   "",
   "`pnpm run notices:write` writes this file.",
   "",
   "",
 ].join("\n");
 
-export function noticesFor(metadata: MetadataOfCargo, texts: string) {
-  return `${head}${cratesOf(metadata)
-    .map((crate) => blockOf(crate, texts))
-    .join("\n")}` as const;
+export function noticesFor(libraries: Library[]) {
+  return `${head}${libraries.map(blockOf).join("\n")}` as const;
 }
 
 function blocksOf(notices: string) {
@@ -205,20 +230,20 @@ export function differencesBetween({ written, kept }: Notices) {
     ...(headOf(written) === headOf(kept)
       ? []
       : ["the head of the notices is another"]),
-    ...Array.from(expected).flatMap(([crate, block]) => {
-      if (!found.has(crate))
-        return [`the notices do not hold ${crate}` as const];
-      return found.get(crate) === block
+    ...Array.from(expected).flatMap(([title, block]) => {
+      if (!found.has(title))
+        return [`the notices do not hold ${title}` as const];
+      return found.get(title) === block
         ? []
         : [
-            `the notices of ${crate} are not what the crate states and carries` as const,
+            `the notices of ${title} are not what it states and carries` as const,
           ];
     }),
     ...Array.from(found.keys())
-      .filter((crate) => !expected.has(crate))
+      .filter((title) => !expected.has(title))
       .map(
-        (crate) =>
-          `the notices hold ${crate}, which the parser does not depend on` as const,
+        (title) =>
+          `the notices hold ${title}, which the parser is not built from` as const,
       ),
   ];
 }

@@ -2,14 +2,13 @@ import { readFileSync } from "node:fs";
 
 import {
   differencesBetween,
-  folderOfLicenceTexts,
-  metadataOfTheParser,
+  librariesOfTheParser,
   noticesFor,
   pathOfTheNotices,
 } from "lumeki/scripts/notices";
 
 const differences = differencesBetween({
-  written: noticesFor(metadataOfTheParser(), folderOfLicenceTexts),
+  written: noticesFor(librariesOfTheParser()),
   kept: readFileSync(process.argv[2] ?? pathOfTheNotices, "utf8"),
 });
 

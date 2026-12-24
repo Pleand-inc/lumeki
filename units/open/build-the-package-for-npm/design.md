@@ -13,7 +13,8 @@ Run on 2026-12-25, with the files of the commit `fce5aec`, pnpm 12.26.0, npm 11.
 - `pnpm pack` wrote the `exports` of `publishConfig` in place of those of the package, packed only what `files` names and kept `private`. It took out the script `prepare` and kept the other scripts, `devDependencies` and `devEngines` of the repository.
 - `pnpm pack` failed on the dependency `code-checks` as `workspace:*`, since the `package.json` of `code-checks` holds no version, and packed with it as `link:./code-checks`.
 - `npm publish --dry-run` did not refuse a package that is `private`.
-- `cargo metadata` for the target `wasm32-unknown-unknown` gives 51 crates that the parser depends on, with those of build scripts and of tests and lumeki's own left out. Their licences are MIT, Apache-2.0, ISC, Unicode-3.0, Unlicense and, for `cssparser`, `cssparser-macros`, `dtoa-short` and `selectors`, MPL-2.0. Each names a repository, and each carries a licence file in its source but `selectors` 0.41.0.
+- `cargo tree` for the package of the parser and the target `wasm32-unknown-unknown`, with the normal dependencies alone, names 48 crates besides lumeki's own. `cargo metadata` led to 51 from the parser: it also named `serde`, `serde_core` and `serde_derive`, which `cargo tree` names under the crate of the bindings alone, since `cargo metadata` joins the features that each crate of the workspace asks for.
+- The WebAssembly file also holds the standard library of Rust, which no crate of `cargo tree` is. Rust offers it under MIT or Apache-2.0. Their licences are MIT, Apache-2.0, ISC, Unicode-3.0, Unlicense and, for `cssparser`, `cssparser-macros`, `dtoa-short` and `selectors`, MPL-2.0. Each names a repository, and each carries a licence file in its source but `selectors` 0.41.0.
 
 Read on that day: the documentation of npm says of `private` "If you set `"private": true` in your package.json, then npm will refuse to publish it."
 
@@ -35,9 +36,9 @@ Non-Goals:
 | --- | --- |
 | `tsconfig.build.json` | Extends `tsconfig.json`: `src` alone, `noEmit` off, `declaration` on, `outDir` `dist` |
 | `package.json` | `build` runs `build:parser`, empties `dist/` and runs the compiler. `files` names `dist` and `parser/out`. `publishConfig.exports` holds the `exports` of the package. `engines.node` is `>=26` |
-| `scripts/notices.ts` | Reads `cargo metadata` of the parser, validated with a schema, and the licence files in the source of each crate, and gives the text of the notices |
+| `scripts/notices.ts` | Takes the crates of the parser from `cargo tree`, their fields from `cargo metadata`, validated with a schema, and the licence files from the source of each crate, adds the standard library of Rust, and gives the text of the notices |
 | `scripts/write-notices.ts`, `scripts/check-notices.ts` | Write that text into `THIRD-PARTY-NOTICES.md`, and compare it with the file block by block |
-| `parser/licences/` | The text of a licence for a crate that carries no file: `MPL-2.0.txt` |
+| `parser/licences/` | The text of a licence for a crate that carries no file: `MPL-2.0.txt`. `standard-library/` holds the two licence files of Rust |
 | `test/package.test.ts`, `test/notices.test.ts` | The first builds, packs, installs into a folder of the system for temporary files and runs the scenarios of the package there. The second runs the scenarios of the notices over crates that the test writes |
 
 ## Decisions
@@ -84,12 +85,14 @@ Non-Goals:
 
 ### The notices hold the licence files of each crate, and a check writes them anew
 
-- `THIRD-PARTY-NOTICES.md` is kept in git. A script writes it from `cargo metadata` of the parser and from the licence files in the source of each crate, which cargo has on disk after a build. `pnpm run notices:check` makes the same text and compares it with the file.
+- `THIRD-PARTY-NOTICES.md` is kept in git. A script writes it from the crates that `cargo tree` names for the parser, with the fields that `cargo metadata` gives of each, and from the licence files in the source of each crate, which cargo has on disk after a build. `pnpm run notices:check` makes the same text and compares it with the file.
 - Reason: MIT and ISC ask that the copyright notice and the permission notice go with a copy, and each crate has a copyright line of its own, so one text for each licence would leave those lines out. MPL-2.0 asks a binary to say where the source is, which the address of each crate does. A check that writes the whole text holds the licences and the texts too, and fails when a crate is added or raised.
 - A crate that carries no licence file gets the text from `parser/licences/`, by the name of its licence, and a crate whose licence has no text there fails the script. Today that is `selectors` alone.
+- The standard library of Rust has a block of its own, at the version that `rustc` gives in `parser/`, with the two licence files of Rust that `parser/licences/standard-library/` holds. A new toolchain fails the check until the notices are written anew.
+- Rejected: the crates that `cargo metadata` leads to from the parser. They are more than the parser links.
 - Rejected: `cargo-about`, which writes such a file. It is not installed here or on the runner, and installing it compiles it in each check, since a workflow of the repository saves no cache in a pull request.
 - Rejected: one text for each licence and a list of the crates. It drops the copyright lines.
-- Limit: which files of a crate are licence files goes by their names (`LICENSE`, `LICENCE`, `COPYING`, `NOTICE`, `UNLICENSE`, `COPYRIGHT` at the start, in any case). A notice inside a source file of a crate is not gathered.
+- Limit: which files of a crate are licence files goes by their names (`LICENSE`, `LICENCE`, `COPYING`, `NOTICE`, `UNLICENSE`, `COPYRIGHT` at the start, in any case). A notice inside a source file of a crate is not gathered. The crates that the standard library is itself built from are not named one by one: `cargo tree` does not name them and cargo keeps no source of them on disk, and Rust offers the standard library as one work under MIT or Apache-2.0.
 
 ## The questions of the levels
 
@@ -118,9 +121,13 @@ One run searched the 7 requirements and 11 scenarios of the delta spec, and retu
 
 A second run searched the requirement "The package asks a project for Node.js alone" with its scenario, after a sentence of it changed while the unit was built, and returned 4 clauses, each shown, and 1 behavior.
 
+A third run searched the requirement "The notices name what the parser is built from" with its five scenarios, after it got two sentences while the unit was built, and returned 7 clauses, 2 not shown and 1 shown in part, and 2 behaviors.
+
 Ended: 2026-12-24T21:12:36Z
 
 Ended: 2026-12-24T21:25:14Z
+
+Ended: 2026-12-24T21:36:12Z
 
 Cut:
 
@@ -130,6 +137,7 @@ Cut:
 - Written before the search: the scenario "The text of each licence", which was a clause of the THEN of "The source of a crate under MPL-2.0".
 - Reworded before the search: "The package cannot be published by accident" reads `private` of the packed `package.json`, where it ran `npm publish --dry-run`, since a dry run of npm 11.21.3 does not refuse a private package.
 - Reworded after the search, while the unit was built: "The package asks a project for Node.js alone" forbids a script that an install of the package runs, where it forbade every script, since `pnpm pack` keeps the scripts of the repository but `prepare`. Its scenario names `preinstall`, `install` and `postinstall`.
+- Written after the search, while the unit was built: under "The notices name what the parser is built from", the scenarios "A crate that only another crate of the workspace asks for" and "The standard library of Rust", each for a sentence that the requirement got: `cargo metadata` named three crates that the parser does not link, and the WebAssembly file holds the standard library.
 
 Added:
 
@@ -147,6 +155,10 @@ Added:
 | Behavior: the notices hold one text of MIT without the copyright lines of the crates | The licence itself: MIT asks that its copyright notice goes with a copy. "each licence file that the crate carries, as it stands there", and the decision on the notices | "The licence files of a crate", "A crate without a licence file" |
 | Behavior: the check ends with 0 for a crate with a wrong licence | "when the block of a crate differs from that of the file" | "A licence that is another" |
 | Behavior: the `package.json` of the package names an operating system, a processor or a second engine, and a project outside it is refused or warned | The proposal: "A project that installs the packed file imports `lumeki` in Node.js 26 with no other package." "and no other engine, no operating system and no processor" | "The package.json of the package" |
+| A block for each crate that the parser depends on | | "The crates that the parser names" |
+| lumeki's own crate and the crates of build scripts left out | | "A crate of a build script". The parser names no dependency of tests, so no crate shows that part |
+| A licence file of another name than `LICENSE-MIT` and `LICENSE-APACHE` | | "A licence file of another name" |
+| Behavior: a `NOTICE` or `COPYRIGHT` file beside the licence files of a crate is left out | Apache-2.0 asks that a `NOTICE` file goes with a copy. "A licence file is a file at the top of the crate whose name starts with" | "A licence file of another name" |
 
 Asked:
 
@@ -156,5 +168,6 @@ Dropped:
 
 - Behavior: Node.js refuses an import of `lumeki/src/…`. The proposal said that the modules "can be imported", which read as a promise. It now says that "nothing promises that it can", so the sentence allows the behavior.
 - Behavior: the package is installed under Node.js 27 without a warning. The proposal said "It supports Node.js 26 alone" beside an engine of 26 or later. It now says that "a later version is taken and not tried", so the sentence allows the behavior.
+- Behavior: the notices hold one block for the standard library and name none of the crates that it is built from, such as `dlmalloc` and `hashbrown`. The requirement now says so: "as one block that names no crate that the standard library is itself built from". The reason is in the decision on the notices.
 
-Not searched: the requirements "The build writes the package anew" and "The check of a pull request tries the package" with their two scenarios, the scenarios "A project without a library that names FormData", "The licence files of a crate", "A crate without a licence file" and "A licence that is another", each sentence of the column in the middle, and the THEN of "A project without a library that names FormData", which names the one error that TypeScript reports where it said that `FormData` is not found.
+Not searched: the requirements "The build writes the package anew" and "The check of a pull request tries the package" with their two scenarios, the scenarios "A project without a library that names FormData", "The licence files of a crate", "A crate without a licence file" and "A licence that is another", each sentence of the column in the middle, and the THEN of "A project without a library that names FormData", which names the one error that TypeScript reports where it said that `FormData` is not found, and the three scenarios and the two sentences that the third run added.
