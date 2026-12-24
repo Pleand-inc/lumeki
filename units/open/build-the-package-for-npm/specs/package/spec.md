@@ -1,0 +1,116 @@
+## Purpose
+
+A project gets lumeki as a package of npm and uses it with nothing else installed.
+
+## ADDED Requirements
+
+### Requirement: The build writes the package anew
+
+`pnpm run build` SHALL write into `dist/` a JavaScript file and a file of types for each module of `src/`, and the JSON file that a module imports, and SHALL leave in `dist/` no file of a build before it.
+
+#### Scenario: A file of an earlier build
+
+- **WHEN** `dist/` holds a JavaScript file and a file of types of a module that `src/` does not hold, and `pnpm run build` is run
+- **THEN** the two files are gone, and each module of `src/` has its two files in `dist/`
+
+### Requirement: The package works where it is installed
+
+The file that `pnpm pack` writes after `pnpm run build`, installed into a folder outside the repository that holds no other package, SHALL give what `lumeki` exports to a JavaScript file that Node.js 26 runs there.
+
+#### Scenario: A project that reads a page and fills its form
+
+- **WHEN** the packed file is installed into an empty folder outside the repository, and Node.js runs there a JavaScript file that parses a page with a heading and a form, sets the value of a field and makes the `FormData` of the form
+- **THEN** the file prints the text of the heading and the name and the value of the field, and ends with 0
+
+### Requirement: The package gives its types
+
+TypeScript SHALL read the types of `lumeki` from the installed package with no other package, also when it checks the files of types of the package themselves, in a project that names the library `dom` or the library `webworker`, and SHALL report a use that the types of the repository report. The types name the `FormData` of the runtime, so a project that names neither library needs the types of Node.js.
+
+#### Scenario: A project in TypeScript
+
+- **WHEN** a folder with the installed package and no other package holds a TypeScript file that parses a page, narrows what it finds with `HTMLInputElement` and sets `value` to a text, and TypeScript checks it without `skipLibCheck`, once with the library `dom` and once with the library `webworker`
+- **THEN** TypeScript reports nothing either time
+
+#### Scenario: A use that the types refuse
+
+- **WHEN** that file also sets `value` of the field to the number 5, and TypeScript checks it with the library `dom`
+- **THEN** TypeScript reports that line, and no other
+
+#### Scenario: A project without a library that names FormData
+
+- **WHEN** TypeScript checks the first file with the library `esnext` alone and no package of types
+- **THEN** it reports that `FormData` is not found
+
+### Requirement: The package holds what a project needs and nothing else
+
+The packed file SHALL hold the JavaScript files and the files of types that the build writes from `src/`, the JSON file that they import, the files of `parser/out/`, `README.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md` and `package.json`. It SHALL hold nothing else: no TypeScript source, and nothing of the tests, the scripts, the specs and the units of the repository, built or not.
+
+#### Scenario: The files of the package
+
+- **WHEN** the files of the packed file are listed
+- **THEN** `README.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, `package.json`, the four files of `parser/out/` and `dist/src/members-of-the-dom.json` are there, each module of `src/` has a `.js` and a `.d.ts` file under `dist/src/`, and the list holds no other file
+
+### Requirement: The package asks a project for Node.js alone
+
+The `package.json` of the packed file SHALL name no package that a project installs with it and no script, SHALL name Node.js 26 or later as its engine, and SHALL give `lumeki` from `dist/`.
+
+#### Scenario: The package.json of the package
+
+- **WHEN** the `package.json` of the packed file is read
+- **THEN** it has no `dependencies`, no `peerDependencies`, no `optionalDependencies` and no script, `engines.node` is `>=26`, and `exports` gives `lumeki` from `dist/`
+
+### Requirement: The package cannot be published by accident
+
+The `package.json` of the repository and of the packed file SHALL hold `private` as `true`, which npm refuses to publish, and the version `0.0.0`, until a release is made.
+
+#### Scenario: A package that npm refuses to publish
+
+- **WHEN** the `package.json` of the repository and that of the packed file are read
+- **THEN** `private` is `true` and `version` is `0.0.0` in both
+
+### Requirement: The notices name what the parser is built from
+
+`THIRD-PARTY-NOTICES.md` SHALL hold, for each crate that the parser depends on for WebAssembly, lumeki's own crate and the crates of build scripts and of tests left out, the name of the crate, its version, its licence as the crate states it, the address of its source, and each licence file that the crate carries, as it stands there. A crate that carries no licence file SHALL have the text of its licence from `parser/licences/`.
+
+#### Scenario: The notices as they stand
+
+- **WHEN** `pnpm run notices:check` is run in the repository
+- **THEN** it ends with 0
+
+#### Scenario: The licence files of a crate
+
+- **WHEN** the notices are written for a crate that carries a file `LICENSE-MIT` with a copyright line of its own and a file `LICENSE-APACHE`
+- **THEN** the block of that crate holds its name, its version, its licence, the address of its source and both files with each line as it stands
+
+#### Scenario: A crate without a licence file
+
+- **WHEN** the notices are written for a crate under MPL-2.0 that carries no licence file, and for a crate without one whose licence `parser/licences/` does not hold
+- **THEN** the block of the first holds the text of `parser/licences/MPL-2.0.txt`, and the second fails with the name of the crate and of its licence
+
+### Requirement: A check holds the notices to the parser
+
+`pnpm run notices:check` SHALL write the notices anew, without changing the file, and SHALL end with 1 and name the crate when the block of a crate differs from that of the file, is missing there, or stands there for a crate that the parser does not depend on.
+
+#### Scenario: A crate that the notices do not name
+
+- **WHEN** the check reads notices from which the block of one crate was taken out, and notices in which the version of one crate is another
+- **THEN** each time it ends with 1 and names that crate with the version that the parser depends on
+
+#### Scenario: A crate that is not built in
+
+- **WHEN** the check reads notices with a block for a crate that the parser does not depend on
+- **THEN** it ends with 1 and names that crate
+
+#### Scenario: A licence that is another
+
+- **WHEN** the check reads notices in which the licence of one crate is another, and notices in which a line of a licence file of one crate is changed
+- **THEN** each time it ends with 1 and names that crate
+
+### Requirement: The check of a pull request tries the package
+
+`.github/workflows/check.yml` SHALL run `pnpm run notices:check` and the tests of the repository, among which the test of the package builds the package, packs it, installs it and uses it.
+
+#### Scenario: The steps of the check
+
+- **WHEN** the steps of `.github/workflows/check.yml` are read
+- **THEN** one runs `pnpm run notices:check` and one runs `pnpm run test`, both after the step that builds the parser, and the tests of the scenarios of this spec are files that `pnpm run test` runs
