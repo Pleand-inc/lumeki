@@ -14,10 +14,40 @@
     "./src/*": "./src/*.ts",
     "./test/*": "./test/*.ts"
   },
+  "files": [
+    "dist",
+    "parser/out",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/src/lumeki.d.ts",
+        "default": "./dist/src/lumeki.js"
+      },
+      "./parser": {
+        "types": "./parser/out/parser.d.ts",
+        "default": "./parser/out/parser.js"
+      },
+      "./parser.wasm": "./parser/out/parser_bg.wasm",
+      "./src/*.json": "./dist/src/*.json",
+      "./src/*": {
+        "types": "./dist/src/*.d.ts",
+        "default": "./dist/src/*.js"
+      }
+    }
+  },
   "scripts": {
     "prepare": "husky",
+    "build": "pnpm run build:parser && pnpm run build:dist",
     "build:parser": "node scripts/build-parser.ts",
+    "build:dist": "node --eval \"fs.rmSync('dist', { recursive: true, force: true })\" && tsrs --project tsconfig.build.json",
     "members:write": "node scripts/write-members-of-the-dom.ts",
+    "notices:write": "node scripts/write-notices.ts",
+    "notices:check": "node scripts/check-notices.ts",
     "typecheck": "tsrs --noEmit",
     "lint": "PATH=\"$PWD/code-checks/node_modules/.bin:$PATH\" oxlint --deny-warnings",
     "lint:rust": "node code-checks/scripts/lint-rust.ts --manifest-path parser/Cargo.toml",
@@ -33,12 +63,13 @@
     "@commitlint/config-conventional": "21.3.0",
     "@types/jsdom": "30.0.0",
     "@types/node": "26.6.11",
-    "code-checks": "workspace:*",
+    "code-checks": "link:./code-checks",
     "fast-check": "5.0.1",
     "husky": "9.1.7",
     "jsdom": "31.3.0",
     "tsrs": "7.1.0-rc.1",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
   },
   "devEngines": {
     "packageManager": {

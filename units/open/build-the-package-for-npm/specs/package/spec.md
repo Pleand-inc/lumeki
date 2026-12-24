@@ -39,7 +39,7 @@ TypeScript SHALL read the types of `lumeki` from the installed package with no o
 #### Scenario: A project without a library that names FormData
 
 - **WHEN** TypeScript checks the first file with the library `esnext` alone and no package of types
-- **THEN** it reports that `FormData` is not found
+- **THEN** it reports one error, in the file of types of the package that names the `FormData` of the runtime
 
 ### Requirement: The package holds what a project needs and nothing else
 
@@ -52,12 +52,12 @@ The packed file SHALL hold the JavaScript files and the files of types that the 
 
 ### Requirement: The package asks a project for Node.js alone
 
-The `package.json` of the packed file SHALL name no package that a project installs with it and no script, SHALL name Node.js 26 or later as its engine, and SHALL give `lumeki` from `dist/`.
+The `package.json` of the packed file SHALL name no package that a project installs with it and no script that an install of the package runs, SHALL name Node.js 26 or later as its engine, and no other engine, no operating system and no processor, and SHALL give `lumeki` from `dist/`.
 
 #### Scenario: The package.json of the package
 
 - **WHEN** the `package.json` of the packed file is read
-- **THEN** it has no `dependencies`, no `peerDependencies`, no `optionalDependencies` and no script, `engines.node` is `>=26`, and `exports` gives `lumeki` from `dist/`
+- **THEN** it has no `dependencies`, no `peerDependencies`, no `optionalDependencies` and none of the scripts `preinstall`, `install` and `postinstall`, `engines` holds `node` as `>=26` and nothing else, it has no `os` and no `cpu`, and `exports` gives `lumeki` from `dist/`
 
 ### Requirement: The package cannot be published by accident
 

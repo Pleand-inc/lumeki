@@ -45,6 +45,7 @@ jobs:
       - run: pnpm run lint:rust
       - run: cargo test --workspace --locked --manifest-path parser/Cargo.toml
       - run: pnpm run build:parser
+      - run: pnpm run notices:check
       - run: pnpm run typecheck
       - run: pnpm run lint
       - run: pnpm run test

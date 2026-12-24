@@ -30,6 +30,8 @@ if (form instanceof HTMLFormElement && mail instanceof HTMLInputElement) {
 - A document does not change. Setting a text or an attribute throws.
 - The value of a field, a checked box and a selected option are set beside the document. The validity of a field and the `FormData` of a form answer from them, and no event is fired.
 
+The package runs in Node.js 26 or later and needs no other package. Its types name the `FormData` of the runtime, so a TypeScript project names the library `dom` or `webworker`, or has the types of Node.js. Only what `lumeki` exports is promised: an import of a module under `lumeki/src/` may stop working in any version.
+
 The specs are in `specs/`, one folder a part, and a change to them is a unit in `units/`, kept with `spec-units`.
 
 ## Working on it
@@ -43,10 +45,14 @@ pnpm run build:parser
 pnpm run test
 ```
 
+`pnpm run build` writes the package: the parser, and `dist/` from `src/`. `pnpm pack` then writes the file that npm takes, and `test/package.test.ts` installs that file into a folder outside the repository and uses it there.
+
 The checks of a pull request are in `.github/workflows/check.yml`.
 
 `src/members-of-the-dom.json` holds the members that a browser gives to each kind of node. `pnpm run members:write` writes it again after a new version of TypeScript.
 
+`THIRD-PARTY-NOTICES.md` holds the licence of each crate that the parser is built from. `pnpm run notices:write` writes it again after `parser/Cargo.lock` changed, and `pnpm run notices:check` fails while it differs.
+
 ## Licence
 
-Apache-2.0, in `LICENSE`.
+Apache-2.0, in `LICENSE`. The licences of the crates in the parser are in `THIRD-PARTY-NOTICES.md`.

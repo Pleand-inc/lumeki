@@ -10,7 +10,8 @@ Run on 2026-12-25, with the files of the commit `fce5aec`, pnpm 12.26.0, npm 11.
 
 - The compiler of the repository (`tsrs`) wrote a `.js` and a `.d.ts` file for each module of `src/`, and copied the JSON file that a module imports, with `noEmit` off, `declaration` on and `allowImportingTsExtensions` off.
 - A folder with those files, `parser/out/` and a `package.json` whose `exports` send `lumeki` and `lumeki/src/*` to the built files was packed to 241 KB (1.2 MB unpacked) and installed with npm into a folder outside the repository. A file there parsed a page, set the value of a field and printed the entries of the form. TypeScript checked that file without `skipLibCheck` and reported nothing with the library `dom`, with the library `webworker`, and with `esnext` and the types of Node.js. With `esnext` alone and no package of types it reported three errors, since the types of the package name the `FormData` of the runtime.
-- `pnpm pack` wrote the `exports` of `publishConfig` in place of those of the package, packed only what `files` names, left the scripts out and kept `private`.
+- `pnpm pack` wrote the `exports` of `publishConfig` in place of those of the package, packed only what `files` names and kept `private`. It took out the script `prepare` and kept the other scripts, `devDependencies` and `devEngines` of the repository.
+- `pnpm pack` failed on the dependency `code-checks` as `workspace:*`, since the `package.json` of `code-checks` holds no version, and packed with it as `link:./code-checks`.
 - `npm publish --dry-run` did not refuse a package that is `private`.
 - `cargo metadata` for the target `wasm32-unknown-unknown` gives 51 crates that the parser depends on, with those of build scripts and of tests and lumeki's own left out. Their licences are MIT, Apache-2.0, ISC, Unicode-3.0, Unlicense and, for `cssparser`, `cssparser-macros`, `dtoa-short` and `selectors`, MPL-2.0. Each names a repository, and each carries a licence file in its source but `selectors` 0.41.0.
 
@@ -59,6 +60,8 @@ Non-Goals:
 
 - The repository keeps its own `exports`, which point to TypeScript files, and `publishConfig.exports` holds those of the package. `pnpm pack` writes the second in place of the first.
 - Reason: the tests, the scripts and the lint of the repository go on with the sources, without a build before each run.
+- The `package.json` of the package keeps the scripts and the `devDependencies` of the repository, which an install of the package neither runs nor installs. `code-checks` is a dependency by `link:./code-checks`, which `pnpm pack` writes as it is.
+- Rejected: a `package.json` of the package that a script of the build writes, without those. It is one more script and one more folder to pack for a file that reads the same to a project.
 - Limit: npm does not do this. Its `publishConfig` holds settings of a publish alone, as its documentation says. A release packs with pnpm.
 - Rejected: `exports` with a condition of its own for the repository. Each command of the repository would need the flag of that condition.
 
@@ -106,13 +109,18 @@ Non-Goals:
 ## How it is tested
 
 - Each scenario has a test of its name. Those of the package share one build, one packed file and one installed folder.
+- The test of the build runs `build:dist`, the part of `pnpm run build` that writes `dist/`, and reads that `build` is `build:parser` and then `build:dist`. It does not build the parser again, since the other tests, which run beside it, read the files of the parser.
 - The notices are tested over crates that a test writes into a folder: a `Cargo.toml`, licence files and the metadata that names them.
 
 ## Scenario review
 
 One run searched the 7 requirements and 11 scenarios of the delta spec, and returned 16 clauses, 4 clauses shown in part and 9 behaviors.
 
+A second run searched the requirement "The package asks a project for Node.js alone" with its scenario, after a sentence of it changed while the unit was built, and returned 4 clauses, each shown, and 1 behavior.
+
 Ended: 2026-12-24T21:12:36Z
+
+Ended: 2026-12-24T21:25:14Z
 
 Cut:
 
@@ -121,6 +129,7 @@ Cut:
 - Split before the search: "The notices name what the parser is built from" held what the notices hold and the check that fails. The check became "A check holds the notices to the parser", with the scenarios "A crate that the notices do not name" and "A crate that is not built in".
 - Written before the search: the scenario "The text of each licence", which was a clause of the THEN of "The source of a crate under MPL-2.0".
 - Reworded before the search: "The package cannot be published by accident" reads `private` of the packed `package.json`, where it ran `npm publish --dry-run`, since a dry run of npm 11.21.3 does not refuse a private package.
+- Reworded after the search, while the unit was built: "The package asks a project for Node.js alone" forbids a script that an install of the package runs, where it forbade every script, since `pnpm pack` keeps the scripts of the repository but `prepare`. Its scenario names `preinstall`, `install` and `postinstall`.
 
 Added:
 
@@ -137,6 +146,7 @@ Added:
 | The licence of each crate | | "The licence files of a crate", "A licence that is another" |
 | Behavior: the notices hold one text of MIT without the copyright lines of the crates | The licence itself: MIT asks that its copyright notice goes with a copy. "each licence file that the crate carries, as it stands there", and the decision on the notices | "The licence files of a crate", "A crate without a licence file" |
 | Behavior: the check ends with 0 for a crate with a wrong licence | "when the block of a crate differs from that of the file" | "A licence that is another" |
+| Behavior: the `package.json` of the package names an operating system, a processor or a second engine, and a project outside it is refused or warned | The proposal: "A project that installs the packed file imports `lumeki` in Node.js 26 with no other package." "and no other engine, no operating system and no processor" | "The package.json of the package" |
 
 Asked:
 
@@ -147,4 +157,4 @@ Dropped:
 - Behavior: Node.js refuses an import of `lumeki/src/…`. The proposal said that the modules "can be imported", which read as a promise. It now says that "nothing promises that it can", so the sentence allows the behavior.
 - Behavior: the package is installed under Node.js 27 without a warning. The proposal said "It supports Node.js 26 alone" beside an engine of 26 or later. It now says that "a later version is taken and not tried", so the sentence allows the behavior.
 
-Not searched: the requirements "The build writes the package anew" and "The check of a pull request tries the package" with their two scenarios, the scenarios "A project without a library that names FormData", "The licence files of a crate", "A crate without a licence file" and "A licence that is another", and each sentence of the column in the middle.
+Not searched: the requirements "The build writes the package anew" and "The check of a pull request tries the package" with their two scenarios, the scenarios "A project without a library that names FormData", "The licence files of a crate", "A crate without a licence file" and "A licence that is another", each sentence of the column in the middle, and the THEN of "A project without a library that names FormData", which names the one error that TypeScript reports where it said that `FormData` is not found.

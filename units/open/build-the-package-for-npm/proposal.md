@@ -40,7 +40,7 @@ None.
 
 ## Impact
 
-- `package.json`: the scripts `build`, `notices:write` and `notices:check`, `files`, `engines`, and `publishConfig` with the `exports` of the package. The `exports` that the repository itself uses stay.
+- `package.json`: the scripts `build`, `notices:write` and `notices:check`, `files`, `engines`, and `publishConfig` with the `exports` of the package. The `exports` that the repository itself uses stay. `code-checks` becomes a dependency by `link:./code-checks`, since `pnpm pack` refuses it as `workspace:*`.
 - A new `tsconfig.build.json`, `THIRD-PARTY-NOTICES.md`, `parser/licences/MPL-2.0.txt` for the one crate that carries no licence file, a script that writes and checks the notices, and the tests of the package.
 - `.github/workflows/check.yml` runs `pnpm run notices:check`.
-- No new dependency.
+- `zod`, with which the script of the notices reads the answer of cargo, becomes a dependency of the repository by its name. The lockfile holds it already, as a dependency of `code-checks`, and no other package is added.
