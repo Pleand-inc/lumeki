@@ -1,15 +1,23 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
 const require = createRequire(import.meta.url);
 
 function pathOfTheTypes() {
-  const compiler = createRequire(require.resolve("tsrs/package.json"));
-  const files = compiler.resolve(
-    `@tsrs/${process.platform}-${process.arch}/package.json`,
+  const packagesOfThePlatforms = join(
+    dirname(require.resolve("tsrs/package.json")),
+    "..",
+    "@tsrs",
   );
-  return join(dirname(files), "lib.dom.d.ts");
+  const types = readdirSync(packagesOfThePlatforms)
+    .map((name) => join(packagesOfThePlatforms, name, "lib.dom.d.ts"))
+    .find((path) => existsSync(path));
+  if (types === undefined)
+    throw new Error(
+      `no package in ${packagesOfThePlatforms} holds lib.dom.d.ts` as const,
+    );
+  return types;
 }
 
 const header = /^interface (\w+)(?:<[^{]*?>)?(?: extends ([^{]+))? \{$/u;
