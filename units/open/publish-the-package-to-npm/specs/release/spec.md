@@ -65,6 +65,20 @@ The check that runs before the build SHALL fail when the npm of the runner is ol
 - **WHEN** the check runs where `npm --version` answers `11.5.1`, `11.21.3` and `12.0.0`, with a tag of the version on `main`
 - **THEN** each time it ends with 0
 
+### Requirement: npm runs outside the repository
+
+The `package.json` of the repository names pnpm as its package manager, and npm refuses `npm view` and `npm publish` in such a folder. The check, the question to npm and the step that publishes SHALL each run npm in a folder outside the repository.
+
+#### Scenario: The folder that npm is run in
+
+- **WHEN** the check and the question to npm run in a repository
+- **THEN** each runs npm in a folder that is not inside the repository and holds no `package.json`
+
+#### Scenario: The folder of the step that publishes
+
+- **WHEN** `.github/workflows/publish.yml` is read
+- **THEN** `pnpm pack` writes the packed file into the folder of the runner for temporary files, and the step that publishes, the last of the job, has that folder as its working directory
+
 ### Requirement: A version that npm holds is not published again
 
 The workflow SHALL ask npm for the version of `package.json` before it publishes, and SHALL end without publishing and without failing when npm answers with that version. On every other answer of npm, a failure among them, it SHALL go on to publish.

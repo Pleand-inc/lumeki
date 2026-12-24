@@ -1,0 +1,53 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions: {}
+
+env:
+  RUST_RELEASE: 1.100.1
+  NODE_RELEASE: 26.15.0
+  PNPM_RELEASE: 12.26.0
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          fetch-depth: 0
+      - name: Put Rust on the runner
+        run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+          rustup default "$RUST_RELEASE"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_RELEASE }}
+          registry-url: https://registry.npmjs.org
+      - name: Put pnpm on the runner
+        run: npm install --global "pnpm@$PNPM_RELEASE"
+      - name: Fail when a tool is not at its release
+        run: |
+          rustc --version | grep --fixed-strings "rustc $RUST_RELEASE "
+          node --version | grep --line-regexp --fixed-strings "v$NODE_RELEASE"
+          pnpm --version | grep --line-regexp --fixed-strings "$PNPM_RELEASE"
+      - run: pnpm install --frozen-lockfile
+      - name: Fail when the tag is not the version on main, or when npm is before trusted publishing
+        run: node scripts/check-the-release.ts "$GITHUB_REF_NAME"
+      - run: pnpm run build
+      - run: pnpm run test
+      - run: pnpm pack --out "$RUNNER_TEMP/lumeki.tgz"
+      - name: Ask npm whether it holds the version
+        id: registry
+        run: node scripts/ask-npm-for-the-version.ts
+      - if: steps.registry.outputs.published == 'false'
+        working-directory: ${{ runner.temp }}
+        run: npm publish ./lumeki.tgz

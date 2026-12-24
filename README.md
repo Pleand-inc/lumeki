@@ -2,7 +2,11 @@
 
 A DOM for tests that read the HTML of a server, written in Rust and TypeScript. It takes the place of jsdom in tests that need no browser: it runs no script, loads nothing, draws nothing and computes no style.
 
-It is not released yet. It reads pages, and fills in their forms.
+It reads pages, and fills in their forms.
+
+```sh
+pnpm add -D lumeki
+```
 
 ```ts
 import { FormData, HTMLFormElement, HTMLInputElement, parse } from "lumeki";
@@ -48,6 +52,8 @@ pnpm run test
 `pnpm run build` writes the package: the parser, and `dist/` from `src/`. `pnpm pack` then writes the file that npm takes, and `test/package.test.ts` installs that file into a folder outside the repository and uses it there.
 
 The checks of a pull request are in `.github/workflows/check.yml`.
+
+A version goes to npm when its tag is pushed: `v` and the version of `package.json`, on a commit of `main`. `.github/workflows/publish.yml` builds, tests and publishes it, with trusted publishing of npm and no token.
 
 `src/members-of-the-dom.json` holds the members that a browser gives to each kind of node. `pnpm run members:write` writes it again after a new version of TypeScript.
 

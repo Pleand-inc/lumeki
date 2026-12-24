@@ -10,6 +10,7 @@ Facts that were read or run on 2026-12-25:
 - The documentation of npm on trusted publishers (docs.npmjs.com/trusted-publishers, last edited 2026-10-06) says: "Trusted publishing requires npm CLI version 11.5.1 or later and Node version 22.14.0 or higher." The workflow needs the permission `id-token: write`. The setting is in the settings of a package and takes an organization or user, a repository, a workflow filename and an optional environment. "A newly created trusted publisher configuration must complete its first successful publish within 2 days." "npm automatically generates and publishes provenance attestations for your package", for a public repository and a public package, and "your package's repository.url field in package.json must exactly match your GitHub repository."
 - That page does not say whether a trusted publisher can be set before the package exists, and it shows `npm publish` in the folder of a package alone, never with a packed file.
 - The page recommends, once a trusted publisher is set, the setting "Require two-factor authentication and disallow tokens" of the package.
+- In the repository npm 11.21.3 refused `npm view` and `npm publish --dry-run` with `EBADDEVENGINES`, since `devEngines.packageManager` of `package.json` names pnpm. In a folder outside the repository `npm view lumeki@0.1.0 version` answered 404, and `npm publish --dry-run` of a file that `pnpm pack --out` wrote there ended with 0. `npm --version` answers in both.
 - Node.js 26.15.1 brings npm 11.21.3 on the machine where this was written. The runner of the checks has Node.js 26.15.0, whose npm was not read.
 
 ## Goals / Non-Goals
@@ -33,7 +34,8 @@ Non-Goals:
 | `scripts/check-the-release.ts` | Prints those reasons for the repository and ends with 1, or ends with 0 |
 | `scripts/ask-npm-for-the-version.ts` | Writes `published=true` or `published=false` to the outputs of its step |
 | `package.json` | `version` is `0.1.0`, `repository` names the repository, `private` is gone |
-| `test/release.test.ts` | Runs the check in repositories that the test makes, and reads the workflow, `package.json` and the README |
+| `test/release.test.ts` | Runs the two scripts in repositories that the test makes, with an `npm` that the test writes, and reads the workflow and the README |
+| `test/package.test.ts` | Reads the version, `private` and `repository` in the `package.json` of the repository and of the packed file, which it packs already |
 
 ## Decisions
 
@@ -72,6 +74,12 @@ Non-Goals:
 
 - Reason: below 1.0.0 a minor version may change what the package promises, which fits a package whose parts are still added. `0.0.0` stays the version that was never published.
 
+### npm runs outside the repository
+
+- The two scripts run npm in the folder of the system for temporary files, `pnpm pack` writes the packed file into the folder of the runner for temporary files, and the step that publishes runs there.
+- Reason: npm refuses its commands in a folder whose `package.json` names another package manager under `devEngines`.
+- Rejected: taking `devEngines.packageManager` out of `package.json`. It is what makes pnpm of another version stop.
+
 ### The packed file is what npm gets
 
 - The workflow runs `npm publish` with the file that `pnpm pack` wrote, since `pnpm pack` writes the `exports` of the package.
@@ -105,12 +113,17 @@ Non-Goals:
 
 One run searched the 6 requirements and 9 scenarios of the spec `release` and the removed requirement of the spec `package`, which holds no text, and returned 19 clauses, 2 not shown and 2 shown in part, and 3 behaviors.
 
+A second run searched the requirement "npm runs outside the repository" with its two scenarios, which the build of the unit added, and returned 1 clause, shown, and no behavior.
+
 Ended: 2026-12-24T21:54:30Z
+
+Ended: 2026-12-24T23:23:48Z
 
 Cut:
 
 - Written: every requirement and every scenario of the spec `release`, since it is new.
 - Nothing was split, taken out or reworded after the delta specs were first written.
+- Written after the search, while the unit was built: the requirement "npm runs outside the repository" with the scenarios "The folder that npm is run in" and "The folder of the step that publishes", since npm refused `npm view` and `npm publish` in the repository, whose `devEngines` name pnpm.
 
 Added:
 
