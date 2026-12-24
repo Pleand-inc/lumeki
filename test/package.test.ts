@@ -9,10 +9,11 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { folderOfCargo } from "lumeki/scripts/folder-of-cargo";
 import { z } from "zod";
 
 const root = join(import.meta.dirname, "..");
@@ -240,6 +241,20 @@ test("package: The files of the package", () => {
       ...filesBuiltFromTheModules,
     ].toSorted(),
   );
+});
+
+test("package: The folders of who built the package", () => {
+  const files = readdirSync(join(project, "node_modules", "lumeki"), {
+    recursive: true,
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+  for (const folder of [homedir(), folderOfCargo, root])
+    assert.deepEqual(
+      files.filter((file) => readFileSync(file, "latin1").includes(folder)),
+      [],
+    );
 });
 
 test("package: The package.json of the package", () => {
