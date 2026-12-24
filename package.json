@@ -1,9 +1,12 @@
 {
   "name": "lumeki",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "A DOM for tests that read the HTML of a server",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pleand-inc/lumeki.git"
+  },
   "type": "module",
   "exports": {
     ".": "./src/lumeki.ts",

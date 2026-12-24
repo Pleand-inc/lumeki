@@ -78,6 +78,7 @@ const packedFile = installed(packed());
 const packageJson = z.object({
   private: z.boolean().optional(),
   version: z.string(),
+  repository: z.object({ url: z.string() }).optional(),
   scripts: z.record(z.string(), z.string()).optional(),
   dependencies: z.record(z.string(), z.string()).optional(),
   peerDependencies: z.record(z.string(), z.string()).optional(),
@@ -256,9 +257,15 @@ test("package: The package.json of the package", () => {
   });
 });
 
-test("package: A package that npm refuses to publish", () => {
-  for (const { private: isPrivate, version } of [ofTheRepository, ofThePackage])
-    assert.deepEqual([isPrivate, version], [true, "0.0.0"]);
+test("release: The package.json of a release", () => {
+  for (const { private: isPrivate, version, repository } of [
+    ofTheRepository,
+    ofThePackage,
+  ])
+    assert.deepEqual(
+      [isPrivate, version, repository?.url],
+      [undefined, "0.1.0", "git+https://github.com/Pleand-inc/lumeki.git"],
+    );
 });
 
 test("package: The steps of the check", () => {
