@@ -8,12 +8,12 @@
 
 ### Requirement: The document is the one that a browser builds without scripts
 
-`parse(html)` SHALL return the document that the HTML Standard builds from the text for a browser with scripting turned off. It SHALL return a document for every text, the empty one included, and SHALL throw a `TypeError` for a value that is no text. It SHALL differ from the Standard only where the parser `html5ever` 0.40.1 does.
+`parse(html)` SHALL return the document that the HTML Standard builds from the text for a browser with scripting turned off. It SHALL return a document for every text, the empty one included, and SHALL throw a `TypeError` for a value that is no text. It SHALL differ from the Standard only where the parser does, which is `html5ever` 0.40.1 with the tree of `scraper` 0.29.0.
 
 #### Scenario: The cases of html5lib-tests
 
 - **WHEN** each case of the tree construction of `html5lib-tests` is parsed, at the commit that `html5ever` 0.40.1 names, that holds a whole document and is not marked for scripting
-- **THEN** the tree is the one that the case gives, but for the cases that the test names one by one, each of which `html5ever` itself fails
+- **THEN** the tree is the one that the case gives, but for the cases that the test names one by one, each of which holds HTML inside `annotation-xml` of MathML or a `selectedcontent`
 
 #### Scenario: Tags that the page leaves out
 

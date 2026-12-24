@@ -34,14 +34,15 @@ html ──▶ parser.wasm (Rust) ──▶ one Uint32Array ──▶ Page (Type
 | `parser/src/lib.rs` | The one function that WebAssembly gives: a text in, numbers out |
 | `parser/src/page.rs` | Walks the tree of scraper and writes a row for each node |
 | `parser/src/texts.rs` | Writes each text once at its place, and equal names and values one time |
+| `parser/bindings/` | A program that writes the code at the border of WebAssembly, with the library of `wasm-bindgen` at the version that the parser uses. `scripts/build-parser.ts` runs it after the build |
 | `src/parser.ts` | Loads the file, hands the text over, and replaces an instance that failed or grew |
 | `src/page.ts` | The rows of one page: the relations, the texts and the attributes, by the number of a node |
-| `src/selectors/` | Reads a selector into its parts, and tries a node against them |
-| `src/nodes/` | The classes that a test holds, which ask `page.ts` |
+| `src/selectors/` | Turns a selector into a function that says whether it matches a node |
+| `src/nodes/` | The classes that a test holds, which ask `page.ts`. `classes.ts` gives each of them its members of a browser: those that are held, and for each other one a getter that throws |
 | `src/serialize.ts` | Writes the HTML of a node |
-| `src/members-of-the-dom.ts` | The members that a browser gives to each kind of node, written by a script from `lib.dom.d.ts` |
+| `src/members-of-the-dom.json` | The members that a browser gives to each kind of node, written by a script from `lib.dom.d.ts` |
 
-A row holds the kind of the node, its name, its parent, the node before it, the node after it, the end of what is inside it, the place of its text or its attributes, and the count of its attributes. The rows stand in the order of the document. So what is inside a node is the rows from the next one to its end, a selector is tried by one pass over them, and the smaller number stands first in the document.
+A row holds the kind of the node, its name, its parent, the node before it, the node after it, the end of what is inside it, the place of its text or its attributes, and the count of its attributes. The kind of an element tells HTML, SVG and MathML apart. A doctype holds its two identifiers in the last two places, and the fragment of a template the number of the template. The rows stand in the order of the document, and the contents of the templates after it. So what is inside a node is the rows from the next one to its end, a selector is tried by one pass over them, and the smaller number stands first in the document.
 
 ## Decisions
 
@@ -52,7 +53,7 @@ A row holds the kind of the node, its name, its parent, the node before it, the 
 - Reason for scraper: a tree for html5ever is changed through a shared reference, which the lint of the repository refuses with `RefCell` and `Cell`. scraper holds that in its own code. The trial over it was as fast as the one with a tree of our own.
 - Rejected: a tree of our own, with an exception in the lint. It saves nothing that was measured.
 - Rejected: parse5, which needs no build. It costs 1.7 times the parsing and 3 times the loading, and drops the elements inside `<select>` that the Standard now keeps.
-- Cost: scraper does not take HTML inside `annotation-xml` of MathML as HTML, and brings `selectors` and `cssparser`, which are under MPL-2.0 and whose source the package has to name.
+- Cost: scraper does not take HTML inside `annotation-xml` of MathML as HTML, and leaves `selectedcontent` empty. These are the 6 of the 1,575 cases of whole documents in `html5lib-tests` that differ. A tree around that of scraper would mend them, and the lint refuses it, since its interface asks for a lifetime with a name. scraper also brings `selectors` and `cssparser`, which are under MPL-2.0 and whose source the package has to name.
 - Cost: scraper does not tell which form a field belongs to when the parser alone knows it, as for a form that stands right inside a `table`. The unit on forms goes by the elements around the field and the attribute `form`, as jsdom does.
 
 ### The parser is one file of WebAssembly, and no addon for each system
@@ -74,9 +75,10 @@ A row holds the kind of the node, its name, its parent, the node before it, the 
 - Reason: a class that WebAssembly exports brings `Rc`, which the lint refuses, and each more call copies once more.
 - The places of the texts count units of UTF-16, because JavaScript cuts the one decoded text by them.
 
-### One instance serves the pages of a process, until it fails or grows past 16 MB
+### One instance serves the pages of a process, until it fails or grows past 4 MB
 
-- Reason: a page of 560 nodes took 0.4 ms with an instance that is kept, and 0.8 ms with a new one for each page. The memory of an instance never shrinks: a page of 1.6 MB left 43 MB. A new instance took 0.09 ms.
+- Reason: a page of 20 nodes took 0.09 ms with an instance that is kept, and 0.22 ms with a new one for each page. The memory of an instance never shrinks, and Node.js does not count it in `process.memoryUsage()`: a page of 1.6 MB left 43 MB.
+- 4 MB, because a page of up to about 4,500 nodes stays below it, and above it a new instance costs little beside the parsing: 4.4 ms against 4.2 ms for 6,000 nodes, and 11.8 ms against 9.0 ms for 12,000. What a process keeps for the parser is then less than two pages of 12,000 nodes take.
 - An instance that failed is dropped, since nothing tells what its memory then holds.
 
 ### The entry is `parse`, and not a class named `JSDOM`
@@ -92,10 +94,11 @@ A row holds the kind of the node, its name, its parent, the node before it, the 
 
 ### A member that is missing throws, by a list from the types of TypeScript
 
-- A script writes `src/members-of-the-dom.ts` from `lib.dom.d.ts`: for each tag its members, and for each other kind of node. A test fails when the file is not what the script writes.
+- A script writes `src/members-of-the-dom.json` from `lib.dom.d.ts`: for each tag its members, and for each other kind of node. A test fails when the file is not what the script writes.
 - Reason: jsdom answers `undefined` for `innerText`, so `expect(element.innerText).toBeUndefined()` or a comparison of two such values passes without a check.
 - Rejected: throwing for each unknown name. Test libraries ask an object for names such as `then`, `toJSON` and `asymmetricMatch`, and a browser gives `undefined`.
 - Cost: code that asks whether a member exists, such as `if (element.checkVisibility)`, throws here.
+- `String(element)` of a link throws too, since a browser gives the address of the link there.
 
 ### Classes and ids go without case where a browser reads a page in quirks mode
 
@@ -107,6 +110,7 @@ A row holds the kind of the node, its name, its parent, the node before it, the 
 - Vitest asks an element for `isEqualNode`. `assert.deepEqual` of Node.js asks nothing, and compares the enumerable values that an object holds itself.
 - So each node holds one such value beside those of the DOM, `asComparedByTests`, a getter that gives its HTML with the attributes in the order of their names. Tried with Node.js 26.15.1: with private fields alone `assert.deepEqual` took `<p>a</p>` and `<p>b</p>` for equal, and with the getter it told them apart. The message of a failure then holds the HTML too.
 - Cost: `Object.keys(element)` gives a name that no browser has.
+- Vitest copies a value before it prints it, unless `Object.prototype.toString` gives it a name, and the copy of a node has no page. So each node tells the name of its interface there, such as `[object HTMLParagraphElement]`, as in a browser.
 
 ### The lists that a node gives do not follow a change
 
@@ -130,7 +134,9 @@ A row holds the kind of the node, its name, its parent, the node before it, the 
 
 ## How it is tested
 
-- `node:test` runs the tests. Each scenario is tied to its test by its name.
+- `node:test` runs the tests. Each scenario is tied to its test by its name, and a test fails when a scenario has none.
+- The scenarios on Vitest run Vitest in a process of its own over assertions that fail, and read what it prints.
+- The types are checked over files that a test writes from what the nodes answer: one line for each member that is held, and one for each that is not.
 - The cases of the parser come from `html5lib-tests`, a submodule at the commit f994590f, which is under MIT and in no package.
 - jsdom, Vitest and `fast-check` are used by tests alone.
 - The checks of `code-checks` run on the Rust and on the TypeScript, on each pull request on GitHub.

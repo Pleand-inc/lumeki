@@ -97,7 +97,7 @@ A node SHALL give its parent, its children, its first and its last child and the
 
 #### Scenario: A page that is written and parsed again
 
-- **WHEN** the HTML of the body of a page without misplaced tags is parsed again
+- **WHEN** the HTML of the body of a page without misplaced tags, and without a line feed at the start of a `pre` or a `textarea`, is parsed again
 - **THEN** the HTML of its body is the same text
 
 ### Requirement: Test libraries print and compare what is read
