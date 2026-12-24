@@ -1,3 +1,4 @@
+import { StateOfTheFields } from "lumeki/src/forms/state";
 import {
   named,
   numberIn,
@@ -51,6 +52,7 @@ const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 const firstKindOfAnElement = kinds.indexOf("html");
 
 export class Page {
+  readonly fields = new StateOfTheFields();
   readonly #numbers: Uint32Array;
   readonly #text: string;
   readonly #texts: (string | undefined)[];

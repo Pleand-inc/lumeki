@@ -1,4 +1,9 @@
-import type { Document, Element, Node } from "lumeki";
+import {
+  type Document,
+  type Element,
+  HTMLTemplateElement,
+  type Node,
+} from "lumeki";
 
 const prefixOfANamespace = new Map([
   ["http://www.w3.org/2000/svg", "svg "],
@@ -50,7 +55,7 @@ function lineOfTheDoctype({ doctype }: Document) {
 
 function childrenIn(node: Node) {
   const content =
-    isElement(node) && node.localName === "template" ? node.content : undefined;
+    node instanceof HTMLTemplateElement ? node.content : undefined;
   return content === undefined
     ? Array.from(node.childNodes, (child) => ({ child, isOfATemplate: false }))
     : [{ child: content, isOfATemplate: true }];

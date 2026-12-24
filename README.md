@@ -2,21 +2,33 @@
 
 A DOM for tests that read the HTML of a server, written in Rust and TypeScript. It takes the place of jsdom in tests that need no browser: it runs no script, loads nothing, draws nothing and computes no style.
 
-It is not released yet. It reads pages today. Filling in and sending their forms comes next.
+It is not released yet. It reads pages, and fills in their forms.
 
 ```ts
-import { parse } from "lumeki";
+import { FormData, HTMLFormElement, HTMLInputElement, parse } from "lumeki";
 
 const document = parse(await response.text());
 
 document.querySelector("main h1")?.textContent;
 document.querySelectorAll('nav a[href^="/items"]').length;
 document.querySelector("img")?.getAttribute("alt");
+
+const form = document.querySelector("form");
+const mail = document.querySelector('input[name="mail"]');
+if (form instanceof HTMLFormElement && mail instanceof HTMLInputElement) {
+  mail.value = "a@b.example";
+  form.checkValidity();
+  await fetch("https://shop.example/join", {
+    method: "POST",
+    body: new FormData(form),
+  });
+}
 ```
 
 - The document is the one that a browser with scripting turned off builds.
 - A part of the DOM that lumeki does not hold throws an error that names it, so no test passes because something is missing.
 - A document does not change. Setting a text or an attribute throws.
+- The value of a field, a checked box and a selected option are set beside the document. The validity of a field and the `FormData` of a form answer from them, and no event is fired.
 
 The specs are in `specs/`, one folder a part, and a change to them is a unit in `units/`, kept with `spec-units`.
 

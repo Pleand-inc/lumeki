@@ -123,8 +123,4 @@ export class Element extends ParentNode {
   get outerHTML() {
     return new Serializer(this[treeOf].page, "of the page").htmlOf(this[rowOf]);
   }
-
-  get content() {
-    return this[treeOf].contentOf(this[rowOf]);
-  }
 }

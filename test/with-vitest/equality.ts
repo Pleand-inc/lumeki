@@ -1,5 +1,9 @@
 import type { Element } from "lumeki";
-import { elementOf, tagsOfEachKind } from "lumeki/test/holders";
+import {
+  elementOf,
+  formWithFieldsUnderNames,
+  tagsOfEachKind,
+} from "lumeki/test/holders";
 import { pairsOfElements } from "lumeki/test/pairs-of-elements";
 import { expect, test } from "vitest";
 
@@ -16,6 +20,10 @@ for (const { what, one, other, areEqual } of pairsOfElements())
   test(what, () => {
     expect(isEqualForVitest(one, other)).toBe(areEqual);
   });
+
+test("a form with fields under names", () => {
+  expect(formWithFieldsUnderNames()).toEqual(formWithFieldsUnderNames());
+});
 
 test("an element of each tag", () => {
   expect(

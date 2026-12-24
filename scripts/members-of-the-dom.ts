@@ -11,6 +11,8 @@ const interfacesOfTheOtherKinds = [
   "Comment",
   "NodeList",
   "HTMLCollection",
+  "HTMLFormControlsCollection",
+  "HTMLOptionsCollection",
   "DOMTokenList",
   "NamedNodeMap",
   "Attr",

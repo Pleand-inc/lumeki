@@ -4,7 +4,11 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { parse } from "lumeki";
-import { elementOf, tagsOfEachKind } from "lumeki/test/holders";
+import {
+  elementOf,
+  formWithFieldsUnderNames,
+  tagsOfEachKind,
+} from "lumeki/test/holders";
 import { pairsOfElements } from "lumeki/test/pairs-of-elements";
 
 const root = join(import.meta.dirname, "..");
@@ -74,6 +78,16 @@ test("an element of each tag is printed and compared without an error of lumeki"
     elements,
     tagsOfEachKind().map((tag) => elementOf(tag)),
   );
+});
+
+test("a form with fields under names is printed and compared without an error of lumeki", () => {
+  assert.match(
+    failureOf("a form with fields under names"),
+    /^AssertionError: expected \[.* to be null/u,
+  );
+  assert.match(stdout, /✓ .*equality.ts > a form with fields under names/u);
+  assert.match(failureOfNode(formWithFieldsUnderNames()), /strictly equal/u);
+  assert.deepEqual(formWithFieldsUnderNames(), formWithFieldsUnderNames());
 });
 
 test("reading: A failure on a document, a text and a list", () => {

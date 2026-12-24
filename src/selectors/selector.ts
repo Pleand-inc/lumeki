@@ -32,6 +32,7 @@ import {
   theFirstPlace,
 } from "lumeki/src/selectors/place-tests";
 import type { Reader } from "lumeki/src/selectors/reader";
+import { statesOfFields } from "lumeki/src/selectors/states-of-fields";
 import { lowerCased } from "lumeki/src/words";
 
 const prefixOfAVendor = /^-(?:webkit|moz|ms|o)-/u;
@@ -71,6 +72,7 @@ const states = new Map<string, Test>([
   ["first-of-type", isFirstOfItsType],
   ["last-of-type", isLastOfItsType],
   ["only-of-type", everyOf([isFirstOfItsType, isLastOfItsType])],
+  ...statesOfFields,
 ]);
 
 const places = new Map<string, Siblings>([
