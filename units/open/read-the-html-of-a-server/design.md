@@ -108,9 +108,10 @@ A row holds the kind of the node, its name, its parent, the node before it, the 
 ### Two elements are equal by the rule of `isEqualNode`
 
 - Vitest asks an element for `isEqualNode`. `assert.deepEqual` of Node.js asks nothing, and compares the enumerable values that an object holds itself.
-- So each node holds one such value beside those of the DOM, `asComparedByTests`, a getter that gives its HTML with the attributes in the order of their names. Tried with Node.js 26.15.1: with private fields alone `assert.deepEqual` took `<p>a</p>` and `<p>b</p>` for equal, and with the getter it told them apart. The message of a failure then holds the HTML too.
+- So each node holds one such value beside those of the DOM, `asComparedByTests`, a getter that gives its HTML with the attributes in the order of their names. Tried with Node.js 26.15.1: without it `assert.deepEqual` took `<p>a</p>` and `<p>b</p>` for equal, and with the getter it told them apart. The message of a failure then holds the HTML too.
 - Cost: `Object.keys(element)` gives a name that no browser has.
-- Vitest copies a value before it prints it, unless `Object.prototype.toString` gives it a name, and the copy of a node has no page. So each node tells the name of its interface there, such as `[object HTMLParagraphElement]`, as in a browser.
+- Vitest copies a value before it prints it: a new object of the same prototype, with the properties that the value holds itself. So a node keeps where it stands in two such properties, its row and a function that gives the nodes of its page, which the copy takes along as it is, and no member of a node is private. The function is one for a page, so a node costs no closure of its own. The copy then answers as the node does, and Vitest prints it as an element.
+- Rejected: telling `Object.prototype.toString` the name of the interface, such as `[object HTMLParagraphElement]`, which keeps Vitest from copying. `assert.deepEqual` of Node.js then asks each value for `href` to see whether it is a URL, and a link throws, since lumeki does not hold `href` (run).
 
 ### The lists that a node gives do not follow a change
 
@@ -145,7 +146,11 @@ A row holds the kind of the node, its name, its parent, the node before it, the 
 
 21 requirements and 40 scenarios searched: 66 clauses, 28 not shown (8 without a scenario and 20 in part), 12 behaviors.
 
+2 requirements searched again after the unit was built, since a sentence of the first and a scenario of the second changed: "The document is the one that a browser builds without scripts" and "A node gives its HTML". 7 clauses, 1 not shown in part, 1 behavior.
+
 Ended: 2026-12-24T13:13:34Z
+
+Ended: 2026-12-24T14:32:03Z
 
 Cut:
 
@@ -184,9 +189,11 @@ Added:
 | `dataset.state = "open"` is kept | "of its `dataset` or of a list" | "An assignment and a call" |
 | The types leave out a member that is held | | "A test that uses each member that is held" |
 | `querySelector<HTMLInputElement>` brings missing members in | "SHALL let no test name another type for what a selector finds" | "A test that names a type for what it finds" |
+| A `template` that declares a shadow root stays a `template`, and the proposal did not name it among the differences | | "A template that declares a shadow root", and the proposal names it. The sentence of the requirement allows it, since the parser does it |
+| `innerHTML` and `outerHTML`, each by its name | | "What is escaped and what is not" and "A page that is written and parsed again" name them |
 
 Asked: none. The proposal says what lumeki does with a value that is no text, with a failure, with the memory and with two equal elements, and is put forward with these sentences.
 
 Dropped: none
 
-Not searched: the 15 scenarios and the sentences that this review added.
+Not searched: the 16 scenarios and the sentences that this review added.

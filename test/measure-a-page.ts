@@ -3,7 +3,7 @@ import { type Node, parse } from "lumeki";
 import { memoryOfTheParser } from "lumeki/src/parser";
 import { type Asked, isAPage, pages } from "lumeki/test/costs-of-a-page";
 
-const [, , library, asked] = process.argv;
+const [, , library, ...asked] = process.argv;
 
 type AnyNode = Node | globalThis.Node;
 
@@ -36,22 +36,31 @@ async function bytesInUse() {
   return heapUsed + external + memoryOfTheParser().buffer.byteLength;
 }
 
-if (!isAPage(asked))
-  throw new Error(`name one of these pages: ${Object.keys(pages).join(", ")}`);
-
-const { items, times, areHeld } = pages[asked];
-const html = pageWith(items);
-const nodes = countOfTheNodes(documentOf(html));
-const before = await bytesInUse();
-const held = new Array<unknown>();
-const started = process.cpuUsage();
-for (let time = 0; time < times; time += 1) {
-  const document = documentOf(html);
-  countOfTheNodes(document);
-  if (areHeld) held.push(document);
+async function costsOf(page: Asked) {
+  const { items, times, areHeld } = pages[page];
+  const html = pageWith(items);
+  const nodes = countOfTheNodes(documentOf(html));
+  const before = await bytesInUse();
+  const held = new Array<unknown>();
+  const started = process.cpuUsage();
+  for (let time = 0; time < times; time += 1) {
+    const document = documentOf(html);
+    countOfTheNodes(document);
+    if (areHeld) held.push(document);
+  }
+  const { user, system } = process.cpuUsage(started);
+  const bytes = (await bytesInUse()) - before;
+  return [
+    nodes,
+    (user + system) / 1000 / times,
+    bytes / (held.length || 1),
+  ].join(" ");
 }
-const { user, system } = process.cpuUsage(started);
-const bytes = (await bytesInUse()) - before;
-console.log(
-  [nodes, (user + system) / 1000 / times, bytes / (held.length || 1)].join(" "),
-);
+
+for (const page of asked) {
+  if (!isAPage(page))
+    throw new Error(
+      `name one of these pages: ${Object.keys(pages).join(", ")}`,
+    );
+  console.log(await costsOf(page));
+}

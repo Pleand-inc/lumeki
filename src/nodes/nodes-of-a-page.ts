@@ -20,6 +20,7 @@ function madeOnce<Made>(make: (row: Row) => Made) {
 }
 
 export class NodesOfAPage implements Tree {
+  readonly itself: Tree["itself"];
   readonly page: Page;
   readonly document: Document;
   readonly nodeAt: Tree["nodeAt"];
@@ -33,6 +34,7 @@ export class NodesOfAPage implements Tree {
     const doctypeAt = madeOnce((row) => new DocumentType(this, row));
     const fragmentAt = madeOnce((row) => new DocumentFragment(this, row));
 
+    this.itself = () => this;
     this.page = page;
     this.document = new Document(this, page.document);
     this.elementAt = madeOnce((row) => {

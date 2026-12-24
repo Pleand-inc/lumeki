@@ -36,11 +36,7 @@ for (const [prototype, name] of [
   [Text.prototype, "Text"],
   [Comment.prototype, "Comment"],
 ] as const)
-  holdOnly(prototype, {
-    interfaceName: name,
-    members: membersOf(name),
-    nameOf,
-  });
+  holdOnly(prototype, { members: membersOf(name), nameOf });
 
 for (const [prototype, name, words] of [
   [prototypesOfTheLists.found, "NodeList", "a list of nodes"],
@@ -49,11 +45,7 @@ for (const [prototype, name, words] of [
   [prototypesOfTheLists.attributes, "NamedNodeMap", "a list of attributes"],
   [Attr.prototype, "Attr", "an attribute"],
 ] as const)
-  holdOnly(prototype, {
-    interfaceName: name,
-    members: membersOf(name),
-    nameOf: () => words,
-  });
+  holdOnly(prototype, { members: membersOf(name), nameOf: () => words });
 
 const membersOfOneInterface = new Map([["HTMLTemplateElement", ["content"]]]);
 
@@ -76,11 +68,7 @@ function classBelow(Above: typeof Element, name: string) {
   for (const { member, held } of descriptorsOfOneInterface.get(name) ?? [])
     if (held !== undefined)
       Object.defineProperty(Class.prototype, member, held);
-  holdOnly(Class.prototype, {
-    interfaceName: name,
-    members: membersOf(name),
-    nameOf,
-  });
+  holdOnly(Class.prototype, { members: membersOf(name), nameOf });
   classes.set(name, Class);
   return Class;
 }

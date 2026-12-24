@@ -43,6 +43,7 @@ function prototypeNamed(name: string, members: object) {
       constructor: { value: List },
       ...Object.getOwnPropertyDescriptors(members),
       [Symbol.iterator]: { value: Array.prototype.values },
+      [Symbol.toStringTag]: { value: name },
     },
   );
   List.prototype = prototype;

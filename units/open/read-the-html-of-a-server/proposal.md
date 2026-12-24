@@ -38,7 +38,7 @@ What this does not do:
 - It changes no document. A test that sets a text or an attribute gets an error.
 - It runs no script, loads nothing, fires no event and computes no style.
 - It is not published. The build for npm and the first release are units of their own, and the first release waits until the forms are there.
-- It follows html5ever 0.40.1 where that differs from the HTML Standard: a processing instruction such as `<?xml?>` is a comment, `<search>` does not close an open `<p>`, `<selectedcontent>` stays empty, and HTML inside `annotation-xml` of MathML lands behind the formula.
+- It follows html5ever 0.40.1 where that differs from the HTML Standard: a processing instruction such as `<?xml?>` is a comment, `<search>` does not close an open `<p>`, `<selectedcontent>` stays empty, HTML inside `annotation-xml` of MathML lands behind the formula, and a `template` that declares a shadow root stays a `template`, as it does with jsdom.
 - A page whose elements are nested thousands deep is slow: 5,000 nested elements took 0.8 seconds, and 20,000 took 20.
 
 ## Capabilities

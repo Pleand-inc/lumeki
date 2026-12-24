@@ -1,4 +1,5 @@
 import { parse } from "lumeki";
+import { elementOf, tagsOfEachKind } from "lumeki/test/holders";
 import { expect, test } from "vitest";
 
 const document = parse('<p class="a">b</p>');
@@ -18,6 +19,10 @@ test("a text", () => {
 
 test("a list", () => {
   expect(document.querySelectorAll("p")).toBeNull();
+});
+
+test("an element of each tag", () => {
+  expect(tagsOfEachKind().map((tag) => elementOf(tag))).toBeNull();
 });
 
 test("elements that differ", () => {

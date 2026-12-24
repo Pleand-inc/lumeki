@@ -93,12 +93,12 @@ A node SHALL give its parent, its children, its first and its last child and the
 #### Scenario: What is escaped and what is not
 
 - **WHEN** a page holds a text and an attribute with `&`, `<`, `>`, a quotation mark and a no-break space, a script and a style with `<` and `&`, a comment, an `img`, an attribute without a value, a `noscript` with a text that holds `&lt;`, and a template with a paragraph
-- **THEN** the HTML of each is the one that the Standard writes, with `&lt;` inside the `noscript` and the paragraph inside the template
+- **THEN** `innerHTML` of the body is the text that the Standard writes for them, with `&lt;` inside the `noscript` and the paragraph inside the template, and `outerHTML` of the body is that text between the tags of the body
 
 #### Scenario: A page that is written and parsed again
 
-- **WHEN** the HTML of the body of a page without misplaced tags, and without a line feed at the start of a `pre` or a `textarea`, is parsed again
-- **THEN** the HTML of its body is the same text
+- **WHEN** the `innerHTML` of the body of a page without misplaced tags, and without a line feed at the start of a `pre` or a `textarea`, is parsed again
+- **THEN** the `innerHTML` of its body is the same text
 
 ### Requirement: Test libraries print and compare what is read
 

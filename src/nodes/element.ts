@@ -17,6 +17,15 @@ const namespaces = new Map([
   ["mathml", "http://www.w3.org/1998/Math/MathML"],
 ]);
 
+function attributeOf(element: Element, name: string) {
+  const { page } = element[treeOf];
+  const row = element[rowOf];
+  return page.attributeOf(
+    row,
+    page.kindOf(row) === "html" ? lowerCased(name) : name,
+  );
+}
+
 export class Element extends ParentNode {
   get tagName() {
     return this.nodeName;
@@ -34,21 +43,12 @@ export class Element extends ParentNode {
     return null;
   }
 
-  #attributeNamed(name: string) {
-    const { page } = this[treeOf];
-    const row = this[rowOf];
-    return page.attributeOf(
-      row,
-      page.kindOf(row) === "html" ? lowerCased(name) : name,
-    );
-  }
-
   get id() {
-    return this.#attributeNamed("id") ?? "";
+    return attributeOf(this, "id") ?? "";
   }
 
   get className() {
-    return this.#attributeNamed("class") ?? "";
+    return attributeOf(this, "class") ?? "";
   }
 
   get classList() {
@@ -69,11 +69,11 @@ export class Element extends ParentNode {
   }
 
   getAttribute(name: string) {
-    return this.#attributeNamed(name) ?? null;
+    return attributeOf(this, name) ?? null;
   }
 
   hasAttribute(name: string) {
-    return this.#attributeNamed(name) !== undefined;
+    return attributeOf(this, name) !== undefined;
   }
 
   getAttributeNames() {

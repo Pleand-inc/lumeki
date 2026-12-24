@@ -16,22 +16,27 @@ export function isAPage(name: string): name is Asked {
   return Object.hasOwn(pages, name);
 }
 
-export function costsOfAPage(library: Library, asked: Asked) {
+export function costsInOneProcess(library: Library, asked: readonly Asked[]) {
   const written = execFileSync(
     process.execPath,
     [
       "--expose-gc",
       join(import.meta.dirname, "measure-a-page.ts"),
       library,
-      asked,
+      ...asked,
     ],
     { encoding: "utf8" },
   );
-  const [nodes, milliseconds, bytes] = written.split(" ").map(Number);
-  return { nodes, costs: { milliseconds, bytes } };
+  return written
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const [nodes, milliseconds, bytes] = line.split(" ").map(Number);
+      return { nodes, costs: { milliseconds, bytes } };
+    });
 }
 
-type Cost = ReturnType<typeof costsOfAPage>["costs"]["bytes"];
+type Cost = ReturnType<typeof costsInOneProcess>[0]["costs"]["bytes"];
 
 export function medianOf(values: Cost[]) {
   return values.toSorted((one, other) => one - other)[values.length >> 1];

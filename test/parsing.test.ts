@@ -90,19 +90,30 @@ test("parsing: A page that would run and load", async (context) => {
 
   parse(`<style>p { color: }} @</style>
     <link rel="stylesheet" href="${at}/style.css">
-    <script>globalThis.setByAPage = "script"</script>
+    <script>globalThis.setByAScript = true</script>
     <script src="${at}/script.js"></script>
-    <img src="${at}/picture.png" onerror="globalThis.setByAPage = 'handler'">
-    <img src="data:,x" onerror="globalThis.setByAPage = 'handler'">
+    <img src="${at}/picture.png" onerror="globalThis.setByAHandler = true">
+    <img src="data:,x" onerror="globalThis.setByAHandler = true">
     <iframe src="${at}/frame"></iframe>`);
   await new Promise((done) => setTimeout(done, 200));
 
-  assert.equal(Reflect.get(globalThis, "setByAPage"), undefined);
+  assert.equal(Reflect.get(globalThis, "setByAScript"), undefined);
+  assert.equal(Reflect.get(globalThis, "setByAHandler"), undefined);
   assert.deepEqual(asked, []);
   assert.deepEqual(
     written.map(({ mock }) => mock.callCount()),
     [0, 0, 0, 0, 0],
   );
+});
+
+test("parsing: A template that declares a shadow root", () => {
+  const division = parse(
+    '<div><template shadowrootmode="open"><p>a</p></template>b</div>',
+  ).querySelector("div");
+  const template = division?.firstElementChild;
+  assert.equal(template?.localName, "template");
+  assert.equal(template.content?.firstElementChild?.outerHTML, "<p>a</p>");
+  assert.equal(division?.shadowRoot, null);
 });
 
 test("parsing: Characters of several lengths", () => {

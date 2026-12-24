@@ -7,6 +7,7 @@ import type { Row } from "lumeki/src/numbers";
 import type { Page } from "lumeki/src/page";
 
 export interface Tree {
+  itself: () => Tree;
   page: Page;
   document: Document;
   nodeAt: (row: Row) => Node;

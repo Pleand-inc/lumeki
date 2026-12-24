@@ -2,7 +2,6 @@ import { refusedChange } from "lumeki/src/nodes/refused-change";
 import { NotHeldError } from "lumeki/src/not-held-error";
 
 export interface Holding {
-  interfaceName: string;
   members: Iterable<string>;
   nameOf: (holder: unknown) => string;
 }
@@ -21,10 +20,7 @@ function always(value: unknown) {
   return () => value;
 }
 
-export function holdOnly(
-  prototype: object,
-  { interfaceName, members, nameOf }: Holding,
-) {
+export function holdOnly(prototype: object, { members, nameOf }: Holding) {
   const own = new Map(
     Object.entries(Object.getOwnPropertyDescriptors(prototype)).filter(
       ([member]) => member !== "constructor",
@@ -46,7 +42,4 @@ export function holdOnly(
     };
     Object.defineProperty(prototype, member, { get: refuse, set: refuse });
   }
-  Object.defineProperty(prototype, Symbol.toStringTag, {
-    value: interfaceName,
-  });
 }

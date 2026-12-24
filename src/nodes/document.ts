@@ -7,25 +7,25 @@ import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { ParentNode } from "lumeki/src/nodes/parent-node";
 import { wordsOf } from "lumeki/src/words";
 
+function firstPartNamed(document: Document, names: string[]) {
+  return (
+    Array.from(document.documentElement?.children ?? []).find(({ localName }) =>
+      names.includes(localName),
+    ) ?? null
+  );
+}
+
 export class Document extends ParentNode {
   get documentElement() {
     return this.firstElementChild;
   }
 
-  #firstPartNamed(...names: string[]) {
-    return (
-      Array.from(this.documentElement?.children ?? []).find(({ localName }) =>
-        names.includes(localName),
-      ) ?? null
-    );
-  }
-
   get head() {
-    return this.#firstPartNamed("head");
+    return firstPartNamed(this, ["head"]);
   }
 
   get body() {
-    return this.#firstPartNamed("body", "frameset");
+    return firstPartNamed(this, ["body", "frameset"]);
   }
 
   get doctype() {

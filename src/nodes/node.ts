@@ -1,6 +1,6 @@
 import { ConstantsOfANode } from "lumeki/src/nodes/constants";
 import { areEqual } from "lumeki/src/nodes/equal";
-import { rowOf, treeOf } from "lumeki/src/nodes/keys";
+import { findTreeOf, rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { listOf } from "lumeki/src/nodes/lists";
 import type { Tree } from "lumeki/src/nodes/tree";
 import type { Row } from "lumeki/src/numbers";
@@ -34,71 +34,79 @@ const comparedByTests = {
   },
 } satisfies PropertyDescriptor;
 
+function rootOf(node: Node) {
+  const { page } = node[treeOf];
+  let root = node[rowOf];
+  for (
+    let parent = page.parentOf(root);
+    parent !== undefined;
+    parent = page.parentOf(root)
+  )
+    root = parent;
+  return node[treeOf].nodeAt(root);
+}
+
 export abstract class Node extends ConstantsOfANode {
-  readonly #tree: Tree;
-  readonly #row: Row;
+  declare readonly [rowOf]: Row;
+  declare readonly [findTreeOf]: Tree["itself"];
 
   constructor(tree: Tree, row: Row) {
     super();
-    this.#tree = tree;
-    this.#row = row;
+    Object.defineProperty(this, rowOf, { value: row });
+    Object.defineProperty(this, findTreeOf, { value: tree.itself });
     Object.defineProperty(this, "asComparedByTests", comparedByTests);
   }
 
   static isNode(value: unknown): value is Node {
-    return typeof value === "object" && value !== null && #tree in value;
+    return typeof value === "object" && value !== null && findTreeOf in value;
   }
 
   get [treeOf]() {
-    return this.#tree;
-  }
-
-  get [rowOf]() {
-    return this.#row;
+    return this[findTreeOf]();
   }
 
   get nodeType() {
-    return typeOfAKind[this.#tree.page.kindOf(this.#row)];
+    return typeOfAKind[this[treeOf].page.kindOf(this[rowOf])];
   }
 
   get nodeName() {
-    const { page } = this.#tree;
-    const kind = page.kindOf(this.#row);
+    const { page } = this[treeOf];
+    const kind = page.kindOf(this[rowOf]);
     const name = nameOfAKind.get(kind);
     if (name !== undefined) return name;
     return kind === "html"
-      ? page.nameOf(this.#row).toUpperCase()
-      : page.nameOf(this.#row);
+      ? page.nameOf(this[rowOf]).toUpperCase()
+      : page.nameOf(this[rowOf]);
   }
 
   get nodeValue() {
-    const { page } = this.#tree;
-    const kind = page.kindOf(this.#row);
+    const { page } = this[treeOf];
+    const kind = page.kindOf(this[rowOf]);
     return kind === "text" || kind === "comment"
-      ? page.characterDataOf(this.#row)
+      ? page.characterDataOf(this[rowOf])
       : null;
   }
 
   get textContent() {
-    const { page } = this.#tree;
-    const kind = page.kindOf(this.#row);
-    return page.isElement(this.#row) || kind === "fragment"
-      ? page.textInside(this.#row)
+    const { page } = this[treeOf];
+    const kind = page.kindOf(this[rowOf]);
+    return page.isElement(this[rowOf]) || kind === "fragment"
+      ? page.textInside(this[rowOf])
       : this.nodeValue;
   }
 
   get ownerDocument() {
-    return this.#tree.documentAround(this.#row);
+    return this[treeOf].documentAround(this[rowOf]);
   }
 
   get parentNode() {
-    return this.#tree.nodeOrNull(this.#tree.page.parentOf(this.#row));
+    return this[treeOf].nodeOrNull(this[treeOf].page.parentOf(this[rowOf]));
   }
 
   get parentElement() {
-    const { page } = this.#tree;
-    const parent = page.parentOf(this.#row);
-    return this.#tree.elementOrNull(
+    const { page } = this[treeOf];
+    const parent = page.parentOf(this[rowOf]);
+    return this[treeOf].elementOrNull(
       parent !== undefined && page.isElement(parent) ? parent : undefined,
     );
   }
@@ -106,38 +114,38 @@ export abstract class Node extends ConstantsOfANode {
   get childNodes() {
     return listOf(
       "childNodes",
-      this.#tree.page
-        .childrenOf(this.#row)
-        .map((child) => this.#tree.nodeAt(child)),
+      this[treeOf].page
+        .childrenOf(this[rowOf])
+        .map((child) => this[treeOf].nodeAt(child)),
     );
   }
 
   get firstChild() {
-    return this.#tree.nodeOrNull(this.#tree.page.firstChildOf(this.#row));
+    return this[treeOf].nodeOrNull(this[treeOf].page.firstChildOf(this[rowOf]));
   }
 
   get lastChild() {
-    return this.#tree.nodeOrNull(this.#tree.page.lastChildOf(this.#row));
+    return this[treeOf].nodeOrNull(this[treeOf].page.lastChildOf(this[rowOf]));
   }
 
   get previousSibling() {
-    return this.#tree.nodeOrNull(this.#tree.page.previousOf(this.#row));
+    return this[treeOf].nodeOrNull(this[treeOf].page.previousOf(this[rowOf]));
   }
 
   get nextSibling() {
-    return this.#tree.nodeOrNull(this.#tree.page.nextOf(this.#row));
+    return this[treeOf].nodeOrNull(this[treeOf].page.nextOf(this[rowOf]));
   }
 
   hasChildNodes() {
-    return this.#tree.page.firstChildOf(this.#row) !== undefined;
+    return this[treeOf].page.firstChildOf(this[rowOf]) !== undefined;
   }
 
   contains(other: Node | null) {
     if (other === null) return false;
     return (
       other === this ||
-      (other.#tree === this.#tree &&
-        this.#tree.page.isInside(other.#row, this.#row))
+      (other[treeOf] === this[treeOf] &&
+        this[treeOf].page.isInside(other[rowOf], this[rowOf]))
     );
   }
 
@@ -150,34 +158,22 @@ export abstract class Node extends ConstantsOfANode {
     if (other.contains(this))
       return this.DOCUMENT_POSITION_CONTAINS | this.DOCUMENT_POSITION_PRECEDING;
     const direction =
-      other.#row > this.#row
+      other[rowOf] > this[rowOf]
         ? this.DOCUMENT_POSITION_FOLLOWING
         : this.DOCUMENT_POSITION_PRECEDING;
-    return this.#root === other.#root
+    return rootOf(this) === rootOf(other)
       ? direction
       : direction |
           this.DOCUMENT_POSITION_DISCONNECTED |
           this.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC;
   }
 
-  get #root() {
-    const { page } = this.#tree;
-    let root = this.#row;
-    for (
-      let parent = page.parentOf(root);
-      parent !== undefined;
-      parent = page.parentOf(root)
-    )
-      root = parent;
-    return this.#tree.nodeAt(root);
-  }
-
   isEqualNode(other: Node | null) {
     return (
       other !== null &&
       areEqual({
-        one: { page: this.#tree.page, row: this.#row },
-        other: { page: other.#tree.page, row: other.#row },
+        one: { page: this[treeOf].page, row: this[rowOf] },
+        other: { page: other[treeOf].page, row: other[rowOf] },
       })
     );
   }

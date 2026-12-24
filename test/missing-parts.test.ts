@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Element, NotHeldError, parse } from "lumeki";
-import members from "lumeki/src/members-of-the-dom.json" with { type: "json" };
-import { everyMemberOf, holdersBesideTheElements } from "lumeki/test/holders";
+import { NotHeldError, parse } from "lumeki";
+import {
+  elementOf,
+  everyMemberOf,
+  holdersBesideTheElements,
+  tagsOfEachKind,
+} from "lumeki/test/holders";
 
 function assertAnswers(holder: object, name: string, kind: string) {
   const all = everyMemberOf(name);
@@ -27,46 +31,13 @@ test("missing-parts: Each member that the types name", async (context) => {
     await context.test(type, () => {
       assertAnswers(holder, type, kind);
     });
-  for (const kind of ["html", "svg", "mathml"] as const)
-    for (const [tag, name] of Object.entries(members.interfaceOfATag[kind]))
-      await context.test(`${kind} ${tag}`, () => {
-        const element = elementOf(kind, tag);
-        assert.equal(element.localName, tag);
-        assertAnswers(element, name, `<${tag.toLowerCase()}>`);
-      });
+  for (const { kind, tag, type } of tagsOfEachKind())
+    await context.test(`${kind} ${tag}`, () => {
+      const element = elementOf({ kind, tag });
+      assert.equal(element.localName, tag);
+      assertAnswers(element, type, `<${tag.toLowerCase()}>`);
+    });
 });
-
-const pageAround = {
-  html: (tag: string) => pageWithATagOfHtml.get(tag) ?? `<body><${tag}>`,
-  svg: (tag: string) => `<svg><${tag}/></svg>`,
-  mathml: (tag: string) => `<math><${tag}/></math>`,
-};
-
-const pageWithATagOfHtml = new Map([
-  ...["html", "head", "body"].map((tag) => [tag, ""] as const),
-  ...["frame", "frameset"].map(
-    (tag) => [tag, "<frameset><frame></frameset>"] as const,
-  ),
-  ...[
-    "caption",
-    "colgroup",
-    "col",
-    "tbody",
-    "thead",
-    "tfoot",
-    "tr",
-    "td",
-    "th",
-  ].map((tag) => [tag, `<table><${tag}>`] as const),
-]);
-
-function elementOf(kind: keyof typeof pageAround, tag: string) {
-  const found = Array.from(
-    parse(pageAround[kind](tag)).querySelectorAll("*"),
-  ).findLast((element: Element) => element.localName === tag);
-  assert.ok(found, `no page makes ${tag}`);
-  return found;
-}
 
 test("missing-parts: A name that no browser has", () => {
   const paragraph = parse("<p>").querySelector("p");

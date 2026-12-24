@@ -30,6 +30,11 @@
 - **WHEN** `<body class="a"><body class="b" id="c">` is parsed
 - **THEN** the one `body` has the class `a` and the id `c`
 
+#### Scenario: A template that declares a shadow root
+
+- **WHEN** `<div><template shadowrootmode="open"><p>a</p></template>b</div>` is parsed
+- **THEN** the `div` holds the `template` as an element, with the paragraph in its content, where a browser gives the `div` a shadow root
+
 #### Scenario: An empty text
 
 - **WHEN** the empty text is parsed

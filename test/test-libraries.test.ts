@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { parse } from "lumeki";
+import { elementOf, tagsOfEachKind } from "lumeki/test/holders";
 import { pairsOfElements } from "lumeki/test/pairs-of-elements";
 
 const root = join(import.meta.dirname, "..");
@@ -57,6 +58,22 @@ test("reading: An assertion of Node.js that fails", () => {
   const paragraph = parse('<p class="a">b</p>').querySelector("p");
   const message = failureOfNode(paragraph);
   assert.ok(message.includes('<p class="a">b</p>'), message);
+});
+
+test("an element of each tag is printed and compared without an error of lumeki", () => {
+  assert.match(
+    failureOf("an element of each tag"),
+    /^AssertionError: expected \[.* to be null/u,
+  );
+  assert.match(stdout, /✓ .*equality.ts > an element of each tag/u);
+  assert.doesNotMatch(stderr, /NotHeldError|PrettyFormatPluginError/u);
+
+  const elements = tagsOfEachKind().map((tag) => elementOf(tag));
+  assert.match(failureOfNode(elements), /strictly equal/u);
+  assert.deepEqual(
+    elements,
+    tagsOfEachKind().map((tag) => elementOf(tag)),
+  );
 });
 
 test("reading: A failure on a document, a text and a list", () => {

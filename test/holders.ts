@@ -1,9 +1,56 @@
 import assert from "node:assert/strict";
 
-import { parse } from "lumeki";
+import { type Element, parse } from "lumeki";
 import members from "lumeki/src/members-of-the-dom.json" with { type: "json" };
 
 const interfaces = new Map(Object.entries(members.interfaces));
+
+const pageWithATagOfHtml = new Map([
+  ...["html", "head", "body"].map((tag) => [tag, ""] as const),
+  ...["frame", "frameset"].map(
+    (tag) => [tag, "<frameset><frame></frameset>"] as const,
+  ),
+  ...[
+    "caption",
+    "colgroup",
+    "col",
+    "tbody",
+    "thead",
+    "tfoot",
+    "tr",
+    "td",
+    "th",
+  ].map((tag) => [tag, `<table><${tag}>`] as const),
+]);
+
+const pageAround = {
+  html: (tag: string) =>
+    pageWithATagOfHtml.get(tag) ?? (`<body><${tag}>` as const),
+  svg: (tag: string) => `<svg><${tag}/></svg>` as const,
+  mathml: (tag: string) => `<math><${tag}/></math>` as const,
+};
+
+const kindsOfATag = ["html", "svg", "mathml"] as const;
+
+export function tagsOfEachKind() {
+  return kindsOfATag.flatMap((kind) =>
+    Object.entries(members.interfaceOfATag[kind]).map(([tag, type]) => ({
+      kind,
+      tag,
+      type,
+    })),
+  );
+}
+
+type TagOfAKind = Pick<ReturnType<typeof tagsOfEachKind>[0], "kind" | "tag">;
+
+export function elementOf({ kind, tag }: TagOfAKind) {
+  const found = Array.from(
+    parse(pageAround[kind](tag)).querySelectorAll("*"),
+  ).findLast((element: Element) => element.localName === tag);
+  assert.ok(found, `no page makes ${tag}`);
+  return found;
+}
 
 export function everyMemberOf(name: string) {
   const reached = new Set([name]);
