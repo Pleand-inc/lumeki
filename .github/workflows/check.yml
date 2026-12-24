@@ -1,0 +1,50 @@
+name: check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  RUST_RELEASE: 1.100.1
+  NODE_RELEASE: 26.15.0
+  PNPM_RELEASE: 12.26.0
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+      - name: Put Rust on the runner
+        run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+          rustup default "$RUST_RELEASE"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_RELEASE }}
+      - name: Put pnpm on the runner
+        run: npm install --global "pnpm@$PNPM_RELEASE"
+      - name: Fail when a tool is not at its release
+        run: |
+          rustc --version | grep --fixed-strings "rustc $RUST_RELEASE "
+          node --version | grep --line-regexp --fixed-strings "v$NODE_RELEASE"
+          pnpm --version | grep --line-regexp --fixed-strings "$PNPM_RELEASE"
+      - run: pnpm install --frozen-lockfile
+      - name: Fail when a workflow runs on another runner or saves a cache that no push starts
+        run: node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04
+      - run: pnpm run comments:check
+      - run: pnpm run specs:check
+      - run: pnpm run format:check
+      - name: Fail when a Rust file is not in the format of cargo fmt
+        working-directory: parser
+        run: cargo fmt --all --check
+      - run: pnpm run lint:rust
+      - run: cargo test --workspace --locked --manifest-path parser/Cargo.toml
+      - run: pnpm run build:parser
+      - run: pnpm run typecheck
+      - run: pnpm run lint
+      - run: pnpm run test

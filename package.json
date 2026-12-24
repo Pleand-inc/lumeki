@@ -1,9 +1,29 @@
 {
-  "name": "lumeki-repository",
+  "name": "lumeki",
+  "version": "0.0.0",
   "private": true,
+  "description": "A DOM for tests that read the HTML of a server",
+  "license": "Apache-2.0",
   "type": "module",
+  "exports": {
+    ".": "./src/lumeki.ts",
+    "./parser": "./parser/out/parser.js",
+    "./parser.wasm": "./parser/out/parser_bg.wasm",
+    "./scripts/*": "./scripts/*.ts",
+    "./src/*.json": "./src/*.json",
+    "./src/*": "./src/*.ts",
+    "./test/*": "./test/*.ts"
+  },
   "scripts": {
     "prepare": "husky",
+    "build:parser": "node scripts/build-parser.ts",
+    "members:write": "node scripts/write-members-of-the-dom.ts",
+    "typecheck": "tsrs --noEmit",
+    "lint": "PATH=\"$PWD/code-checks/node_modules/.bin:$PATH\" oxlint --deny-warnings",
+    "lint:rust": "node code-checks/scripts/lint-rust.ts --manifest-path parser/Cargo.toml",
+    "format": "code-checks/node_modules/.bin/oxfmt --config code-checks/oxfmtrc.json src scripts test commitlint.config.ts \"!test/html5lib-tests\"",
+    "format:check": "code-checks/node_modules/.bin/oxfmt --check --config code-checks/oxfmtrc.json src scripts test commitlint.config.ts \"!test/html5lib-tests\"",
+    "test": "node --test \"test/*.test.ts\"",
     "comments:check": "node code-checks/scripts/find-comments.ts",
     "spec-units": "cargo run --quiet --release --locked --manifest-path spec-units/Cargo.toml --",
     "specs:check": "pnpm run --silent spec-units check"
@@ -11,10 +31,14 @@
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@types/jsdom": "30.0.0",
     "@types/node": "26.6.11",
     "code-checks": "workspace:*",
+    "fast-check": "5.0.1",
     "husky": "9.1.7",
-    "tsrs": "7.1.0-rc.1"
+    "jsdom": "31.3.0",
+    "tsrs": "7.1.0-rc.1",
+    "vitest": "5.1.2"
   },
   "devEngines": {
     "packageManager": {
