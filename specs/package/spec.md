@@ -61,15 +61,6 @@ The `package.json` of the packed file SHALL name no package that a project insta
 - **WHEN** the `package.json` of the packed file is read
 - **THEN** it has no `dependencies`, no `peerDependencies`, no `optionalDependencies` and none of the scripts `preinstall`, `install` and `postinstall`, `engines` holds `node` as `>=26` and nothing else, it has no `os` and no `cpu`, and `exports` gives `lumeki` from `dist/`
 
-### Requirement: The package cannot be published by accident
-
-The `package.json` of the repository and of the packed file SHALL hold `private` as `true`, which npm refuses to publish, and the version `0.0.0`, until a release is made.
-
-#### Scenario: A package that npm refuses to publish
-
-- **WHEN** the `package.json` of the repository and that of the packed file are read
-- **THEN** `private` is `true` and `version` is `0.0.0` in both
-
 ### Requirement: The notices name what the parser is built from
 
 `THIRD-PARTY-NOTICES.md` SHALL hold, for each crate that the parser depends on for WebAssembly, lumeki's own crate and the crates of build scripts and of tests left out, the name of the crate, its version, its licence as the crate states it, the address of its source, and each licence file that the crate carries, as it stands there. A licence file is a file at the top of the crate whose name starts with `LICENSE`, `LICENCE`, `COPYING`, `NOTICE`, `UNLICENSE` or `COPYRIGHT`, in capital or small letters. A crate that carries no licence file SHALL have the text of its licence from `parser/licences/`. A crate that the parser reaches only by a feature that another crate of the workspace turns on is not one of them. The notices SHALL also hold the standard library of Rust at the version of the toolchain that builds the parser, with its licence, the address of its source and the licence files of `parser/licences/standard-library/`, as one block that names no crate that the standard library is itself built from.
