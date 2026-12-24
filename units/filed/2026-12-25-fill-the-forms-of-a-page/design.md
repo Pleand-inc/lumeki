@@ -154,7 +154,7 @@ The expected values of the scenarios of `forms` and of the new requirement of `f
 | What does each side own? | The page owns the tree. The state of the fields owns what a test set. The classes own no state: each member asks the page and the state. Rust is not touched |
 | What is taken from outside, and what happens on a value that fails? | The values that a test sets. The types take a text for `value`, a boolean for `checked` and `selected` and a number for `selectedIndex`. A value of another kind throws a `TypeError` that names the member, and so does a form or a submitter that is none |
 | How far does a failure reach? | One member. A field of a type that is not held fails its own members and the two of its form that need its value |
-| What is compatible? | Nothing is released. Of what the first unit gave, `value` of a field and three selectors stop throwing |
+| What is compatible? | Nothing is released. Of what the first unit gave, `value` of a field and the selectors `:checked`, `:disabled`, `:enabled`, `:required` and `:optional` stop throwing |
 
 ## Risks / Trade-offs
 
