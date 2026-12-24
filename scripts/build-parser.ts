@@ -1,8 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
+import { folderOfCargo } from "lumeki/scripts/folder-of-cargo";
+
 const crate = join(import.meta.dirname, "..", "parser");
 const target = "wasm32-unknown-unknown";
+
+const flagsThatWriteCargoForTheFolderOfCargo = [
+  `--remap-path-prefix=${folderOfCargo}=cargo` as const,
+];
 
 function runCargo(given: string[]) {
   const { error, status } = spawnSync("cargo", given, {
@@ -26,6 +32,8 @@ runCargo([
   target,
   "--package",
   "lumeki-parser",
+  "--config",
+  `build.rustflags=${JSON.stringify(flagsThatWriteCargoForTheFolderOfCargo)}` as const,
 ]);
 runCargo([
   "run",
