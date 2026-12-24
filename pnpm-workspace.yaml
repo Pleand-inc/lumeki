@@ -1,2 +1,4 @@
 packages:
   - code-checks
+allowBuilds:
+  protobufjs: false

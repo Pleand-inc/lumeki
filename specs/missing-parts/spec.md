@@ -1,0 +1,83 @@
+# missing-parts
+
+## Purpose
+
+A test never passes because lumeki lacks a part of the DOM.
+
+## Requirements
+
+### Requirement: A part of the DOM that is not held throws
+
+Reading or calling a member that a browser gives to a node of that kind, or to a list of nodes, of classes or of attributes, and that lumeki does not hold, SHALL throw an error that names the member and the kind of the node or of the list. The kind of an element goes by its tag. The members of a browser are those that the types of TypeScript for the DOM name. A name that a browser does not give to a node or a list of that kind SHALL give `undefined`, as each object of JavaScript does.
+
+#### Scenario: Each member that the types name
+
+- **WHEN** each member that `lib.dom.d.ts` names for a document, for the element of each tag, for a text, a comment, a doctype, a fragment, the lists of `querySelectorAll`, `children`, `classList` and `attributes`, of the `elements` of a form and of the `options` of a `select` is read from such a node or list
+- **THEN** it gives a value, or throws the error that names it and the kind
+
+#### Scenario: A name that no browser has
+
+- **WHEN** `whatever` is read from an element and from the list of its `children`
+- **THEN** each is `undefined`
+
+#### Scenario: A member of one kind of element
+
+- **WHEN** `href` is read from a link and from a paragraph
+- **THEN** the first throws the error that names it, and the second is `undefined`
+
+### Requirement: A selector that is not held throws
+
+A selector that a browser takes and lumeki does not hold SHALL throw an error that names the part that is not held, also inside `:is()`, `:where()`, `:not()` and `:has()`.
+
+#### Scenario: States, languages and pseudo-elements
+
+- **WHEN** a page is asked for `:hover`, `:valid`, `:read-only`, `:lang(ko)`, `p::before`, `:is(p, :focus)`, `:where(p, :target)`, `:not(:invalid)` and `:has(:default)`
+- **THEN** each throws an error that names, in this order, `:hover`, `:valid`, `:read-only`, `:lang()`, `::before`, `:focus`, `:target`, `:invalid` and `:default`, and that is no `SyntaxError`
+
+### Requirement: A change of the document throws
+
+Assigning to a member of a node, of its `dataset` or of a list, or calling a method that would change the document, SHALL throw an error and leave the document as it was. The state of a field that the spec `forms` lets a test set is no part of the document. A member of a field that a browser writes into an attribute is one.
+
+#### Scenario: An assignment and a call
+
+- **WHEN** a test sets `textContent` and `dataset.state` of an element, and calls `setAttribute`, `classList.add` and `remove` of it
+- **THEN** each throws an error that names the member, and the HTML of the page is what it was
+
+#### Scenario: A member of a field that stands in an attribute
+
+- **WHEN** a test sets `disabled`, `required`, `readOnly`, `multiple`, `type`, `name` and `defaultValue` of a text field, `defaultValue` of a hidden field, `defaultChecked` of a checkbox, `defaultSelected` and `value` of an option, `length` of the `options` of a `select`, and `method`, `enctype` and `noValidate` of a form
+- **THEN** each throws an error that names the member, and the HTML of the page is what it was
+
+### Requirement: The types hold what is there
+
+The types of the package SHALL name the members that lumeki holds and no other member of the DOM, and SHALL let no test name another type for what a selector finds. They SHALL let a test set the members that the spec `forms` lets it set, and no other member. The class of each kind of element that holds a member of its own SHALL be an export of the package under the name that a browser gives it, an element of that kind SHALL be an instance of it, and what `instanceof` lets through SHALL have those members for TypeScript. The `FormData` of the package SHALL be for TypeScript a `FormData` of the runtime.
+
+#### Scenario: A test that uses a missing member
+
+- **WHEN** TypeScript checks a file that reads `innerText` of an element that `parse` gave
+- **THEN** it reports that the member does not exist
+
+#### Scenario: A test that uses each member that is held
+
+- **WHEN** TypeScript checks a file that reads each member that lumeki holds from each kind of node and of list
+- **THEN** it reports nothing
+
+#### Scenario: A test that names a type for what it finds
+
+- **WHEN** TypeScript checks `document.querySelector<HTMLInputElement>("input")` and `document.querySelectorAll<HTMLInputElement>("input")`
+- **THEN** it reports for each that the method takes no type
+
+#### Scenario: A test that asks for the class of an element
+
+- **WHEN** TypeScript checks a file that reads `value` of what `querySelector("input")` gave, once as it is and once after `instanceof HTMLInputElement`
+- **THEN** it reports that the member does not exist for the first, and nothing for the second
+
+#### Scenario: A test that fills a form and sends it
+
+- **WHEN** TypeScript checks a file that, after `instanceof`, sets `value` of an `input`, of a `textarea` and of a `select`, `checked` of an `input`, `selected` of an option and `selectedIndex` of a `select`, sets `name` of that `input`, and gives `new FormData(form, button)` as the `body` of a `Request`
+- **THEN** it reports that `name` cannot be assigned, and nothing else
+
+#### Scenario: The class of each kind of element with members of its own
+
+- **WHEN** a page holds a `form`, an `input`, a `textarea`, a `select`, an `option`, an `optgroup`, a `button`, a `fieldset`, an `output`, an `object`, a `template` and a paragraph
+- **THEN** each but the paragraph is an instance of the export that has the name of its interface in a browser, the paragraph is an instance of none of them, and the package has no other export that is the class of an element
