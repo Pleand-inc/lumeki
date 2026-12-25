@@ -2,7 +2,7 @@
 
 ### Requirement: The text of a set is read as a part of a page
 
-The nodes that setting `innerHTML` of an element gives SHALL be those that the HTML Standard gives when it reads the text as a fragment with that element as the context, for a browser with scripting turned off. The context SHALL count with its kind and its name, with whether its document is in quirks mode, and with whether a `form` stands around it or is it. The content of a `template`, and what stands inside it, SHALL be read without quirks on every page. An `annotation-xml` of MathML whose attribute `encoding` is `text/html` or `application/xhtml+xml`, in any case of letters, SHALL read the text as an element of HTML does. The nodes SHALL differ from those of the Standard only where the spec `parsing` says that `parse` does.
+The nodes that setting `innerHTML` of an element gives SHALL be those that the HTML Standard gives when it reads the text as a fragment with that element as the context, for a browser with scripting turned off. The context SHALL count with its kind and its name, with whether its document is in quirks mode, and with whether a `form` of HTML stands around it at any depth or is it. An element that stands in the content of a `template` SHALL be read without quirks on every page, because the Standard gives that content a document of its own, and the `template` itself as another element of its page. An element that was taken out of the content of a `template` SHALL be read as an element of the page, where a browser goes on reading it without quirks. An `annotation-xml` of MathML whose attribute `encoding` is `text/html` or `application/xhtml+xml`, in any case of letters, SHALL read the text as an element of HTML does. The nodes SHALL differ from those of the Standard only where the spec `parsing` says that `parse` does.
 
 #### Scenario: The fragments of html5lib-tests
 
@@ -21,18 +21,23 @@ The nodes that setting `innerHTML` of an element gives SHALL be those that the H
 
 #### Scenario: An annotation-xml that holds HTML
 
-- **WHEN** a test sets `innerHTML` to `<x>a</x>` of an `annotation-xml` of MathML whose `encoding` is `Text/HTML`, of one whose `encoding` is `APPLICATION/XHTML+XML`, and of one that has no `encoding`
-- **THEN** the first and the second hold an element `x` of HTML, and the third an element `x` of MathML
+- **WHEN** a test sets `innerHTML` to `<x>a</x>` of an `annotation-xml` of MathML whose `encoding` is `Text/HTML`, of one whose `encoding` is `APPLICATION/XHTML+XML`, of one that has no `encoding`, and of an `mrow` of MathML and an `annotation-xml` of SVG whose `encoding` is `text/html`
+- **THEN** the first and the second hold an element `x` of HTML, the third and the `mrow` an element `x` of MathML, and the `annotation-xml` of SVG an element `x` of SVG
 
 #### Scenario: A form around the context
 
-- **WHEN** a test sets `innerHTML` to `<form><input name="a"></form>` of a `div` that stands in a `form`, of that `form` itself, and of a `div` that stands in none
-- **THEN** the first and the second hold the field and no `form`, and the third holds a `form` with the field
+- **WHEN** a test sets `innerHTML` to `<form><input name="a"></form>` of a `div` that stands in a `form`, of a `div` that stands three elements deep in a `form`, of that `form` itself, of a `div` that stands in none, and of a `div` that stands in an element of SVG of the name `form`
+- **THEN** the first three hold the field and no `form`, and the last two hold a `form` with the field
+
+#### Scenario: Forms in the text of a template
+
+- **WHEN** a test sets `innerHTML` to `<form>a<form>b</form></form>` of a `template` that stands in no `form` and of one that stands in a `form`, and to `<form><input name="a"></form>` of a `div` in the content of a `template` that stands in a `form`
+- **THEN** the content of the first holds one `form` with the text `ab`, that of the second the text `ab` alone, and the `div` a `form` with the field
 
 #### Scenario: A page in quirks mode
 
-- **WHEN** a test sets `innerHTML` to `<p>a<table></table>` of a `div` of a page without a doctype, of a `div` of a page with the doctype of HTML, and of a `template` and of a `div` in the content of a `template` of the page without a doctype
-- **THEN** the table stands inside the paragraph in the first, and after the paragraph in each of the others
+- **WHEN** a test sets `innerHTML` to `<p>a<table></table>` of a `div` and of a `template` of a page without a doctype, of a `div` of a page with the doctype of HTML, of a `div` in the content of a `template` and of a `div` in the content of a `template` inside that content, both of the page without a doctype, and of a `div` that it took out of the content of a `template` of that page
+- **THEN** the table stands inside the paragraph in the first two and in the last, and after the paragraph in each of the others
 
 #### Scenario: A select and a noscript
 
@@ -90,7 +95,7 @@ Setting `innerHTML` of an element SHALL take out each child of the element and p
 
 ### Requirement: The value of a set is made a text before the element changes
 
-`null` that is set as `innerHTML` SHALL be read as the empty text, and another value that is no text as the text that JavaScript makes of it. The text SHALL be made, and read by the parser, before the element is changed, so that a value of which JavaScript makes no text throws a `TypeError` and leaves the element as it was. A text at which the parser fails SHALL throw the error that the spec `parsing` requires of a failure of the parser, SHALL leave the element as it was, and SHALL leave the next set and the next `parse` working.
+`null` that is set as `innerHTML` SHALL be read as the empty text, and another value that is no text as the text that JavaScript makes of it. The text SHALL be made, and read by the parser, before the element is changed, so that a value of which JavaScript makes no text throws a `TypeError` and leaves the element as it was. The place of the element SHALL be read after the text is made. A text at which the parser fails SHALL throw the error that the spec `parsing` requires of a failure of the parser, SHALL leave the element as it was, and SHALL leave the next set and the next `parse` working.
 
 #### Scenario: The HTML inside set to a value that is no text
 
@@ -101,6 +106,11 @@ Setting `innerHTML` of an element SHALL take out each child of the element and p
 
 - **WHEN** a test sets `innerHTML` of a `div` that holds a paragraph to an object without a prototype and to a symbol
 - **THEN** each throws a `TypeError`, and the `div` holds the paragraph that it held
+
+#### Scenario: A value that moves the element while it is made a text
+
+- **WHEN** a test sets `innerHTML` of a `div` that stands in no `form` to an object whose `toString` appends the `div` to a `form` and gives `<form><input name="a"></form>`
+- **THEN** the `div` holds the field and no `form`
 
 #### Scenario: A set at which the parser fails
 
@@ -118,17 +128,32 @@ Setting `innerHTML` SHALL run no script and no handler of the text, and SHALL se
 
 ### Requirement: Setting the HTML inside costs less than it costs with jsdom
 
-Setting `innerHTML` to a text of 1,000 nodes SHALL take less than half of the CPU time that it takes with jsdom, and the page SHALL hold less than a quarter of the memory after it. Setting it to a small text SHALL take less CPU time than with jsdom, on a small page and on a page of 11,000 nodes, and also where the set is the first change of a small page. What a set took out SHALL be given back as the requirement "What is taken out is given back" says, so that sets in turn leave less than a tenth of the memory that they leave with jsdom. A set that is the first change of a page pays beside this what the requirement "A page costs less than it costs with jsdom, changed or not" bounds for a first change.
+Setting `innerHTML` to a text of 1,000 nodes, and to one of 11,000 nodes, SHALL take less than half of the CPU time that it takes with jsdom, and the page SHALL hold less than a quarter of the memory after it. Setting it to a small text SHALL take less CPU time than with jsdom, on a small page and on a page of 11,000 nodes, and also where the set is the first change of a small page. What a set took out SHALL be given back as the requirement "What is taken out is given back" says, so that sets in turn leave less than a tenth of the memory that they leave with jsdom. A node of a set that a test holds SHALL keep nothing of the text of that set but its own name, attributes and data and those of what it holds. Parsing a page of 11,000 nodes, setting `innerHTML` of one of its elements as the first change of the page, and reading each of its nodes SHALL stay within what the requirement "A page costs less than it costs with jsdom, changed or not" bounds for a page that is changed once.
 
 #### Scenario: One set of 1,000 nodes
 
 - **WHEN** a process appends an element to the body of a small page and sets `innerHTML` of the body to a text of 1,000 nodes, and another does the same with jsdom, five times each
 - **THEN** `innerHTML` of the body is the same in both, the median of the CPU time of the set is less than half of that of jsdom, and the median of the memory that the page holds less than a quarter
 
+#### Scenario: One set of 11,000 nodes
+
+- **WHEN** a process appends an element to the body of a small page and sets `innerHTML` of the body to a text of 11,000 nodes, and another does the same with jsdom, five times each
+- **THEN** `innerHTML` of the body is the same in both, the median of the CPU time of the set is less than half of that of jsdom, and the median of the memory that the page holds less than a quarter
+
+#### Scenario: A set as the first change of a page of 11,000 nodes
+
+- **WHEN** a process parses a page of 11,000 nodes, sets `innerHTML` of one of its items to a text of 30 nodes and reads the kind and the name of each node, and another does the same with jsdom, five times each
+- **THEN** the medians of the CPU time and of the memory that the document holds are less than half of those of jsdom
+
 #### Scenario: Sets in turn
 
-- **WHEN** a process 300 times sets `innerHTML` of one element of a page to a text of 30 nodes of its own and finds one of them by a selector, and another does the same with jsdom, five times each
+- **WHEN** a process 300 times sets `innerHTML` of one element of a small page to a text of 30 nodes of its own and finds one of them by a selector, and another does the same with jsdom, five times each
 - **THEN** each read gives what jsdom gives, the median of the CPU time is less than that of jsdom, and the median of the memory that stays held, when the test holds the document alone, is less than a tenth of that of jsdom
+
+#### Scenario: One node held of each set
+
+- **WHEN** a process 20 times sets `innerHTML` of an element to a paragraph with an id of 21 letters, which holds a text, a comment and an element with an attribute and a text, each of 21 letters, followed by 60,000 other elements, holds the paragraph, and sets the element to the empty text
+- **THEN** the 20 paragraphs hold less than a megabyte
 
 #### Scenario: Sets on a page of 11,000 nodes
 

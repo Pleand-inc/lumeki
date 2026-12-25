@@ -12,6 +12,7 @@ import {
 import {
   type DocumentToChange,
   type ElementToChange,
+  htmlOfItems,
   worksOn,
 } from "lumeki/test/works-on-a-page";
 
@@ -19,11 +20,7 @@ const [, , library, ...asked] = process.argv;
 
 function pageWith(items: (typeof pages)[Asked]["items"]) {
   if (items === 0) return "";
-  const list = Array.from({ length: items }, (_, place) => {
-    const id = String(place);
-    return `<li class="item" data-n="${id}"><a href="/items/${id}">Item ${id}</a></li>` as const;
-  }).join("");
-  return `<!doctype html><title>Items</title><ul>${list}</ul>` as const;
+  return `<!doctype html><title>Items</title><ul>${htmlOfItems(items)}</ul>` as const;
 }
 
 async function collectGarbage() {
@@ -39,6 +36,8 @@ async function bytesInUse() {
   return heapUsed + external + memoryOfTheParser().buffer.byteLength;
 }
 
+const bytesAtTheStart = await bytesInUse();
+
 class MeasuredLibrary<Each extends ElementToChange<Each>> {
   readonly #documentOf: (html: string) => DocumentToChange<Each>;
 
@@ -46,8 +45,19 @@ class MeasuredLibrary<Each extends ElementToChange<Each>> {
     this.#documentOf = documentOf;
   }
 
-  #answerOf(html: string, page: Asked) {
-    const document = this.#documentOf(html);
+  #makerOf(page: Asked) {
+    const { items, isChangedBefore } = pages[page];
+    const html = pageWith(items);
+    return () => {
+      const document = this.#documentOf(html);
+      if (isChangedBefore)
+        document.body.appendChild(document.createElement("p"));
+      return document;
+    };
+  }
+
+  #answerOf(page: Asked) {
+    const document = this.#makerOf(page)();
     const answer = worksOn(document)[pages[page].work]();
     const body = createHash("sha256")
       .update(document.body.innerHTML)
@@ -56,28 +66,30 @@ class MeasuredLibrary<Each extends ElementToChange<Each>> {
   }
 
   async measure(page: Asked) {
-    const { items, times, areHeld, isParsingCounted, work } = pages[page];
-    const html = pageWith(items);
-    const answers = this.#answerOf(html, page);
+    const { times, held: wanted, isParsingCounted, work } = pages[page];
+    const answers = this.#answerOf(page);
+    const makeADocument = this.#makerOf(page);
     const before = await bytesInUse();
     const parsed = isParsingCounted
       ? []
-      : Array.from({ length: times }, () => this.#documentOf(html));
+      : Array.from({ length: times }, makeADocument);
     await collectGarbage();
     const held = new Array<unknown>();
     const started = process.cpuUsage();
     for (let time = 0; time < times; time += 1) {
-      const document = parsed.at(time) ?? this.#documentOf(html);
-      worksOn(document)[work]();
-      if (areHeld) held.push(document);
+      const document = parsed.at(time) ?? makeADocument();
+      const answer = worksOn(document)[work]();
+      if (wanted === "the document") held.push(document);
+      if (wanted === "the answer") held.push(answer);
     }
     const { user, system } = process.cpuUsage(started);
-    const bytes = (await bytesInUse()) - before;
+    const after = await bytesInUse();
     return {
       ...answers,
       costs: {
         milliseconds: (user + system) / 1000 / times,
-        bytes: bytes / (held.length || 1),
+        bytes: (after - before) / (held.length || 1),
+        bytesSinceTheStart: after - bytesAtTheStart,
       },
     } satisfies Measured;
   }

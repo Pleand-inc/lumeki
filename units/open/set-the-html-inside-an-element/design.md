@@ -21,7 +21,7 @@ Facts that were measured on 2026-12-25, on a prototype that was thrown away. It 
 | A set of 30 nodes alone, on that page changed before, 300 times, in three runs | 0.26 to 0.43 | not measured |
 | A set of 30 nodes as the first change of a small page | 0.23 | 0.009 |
 
-- The compiled parser grew from 604,070 to 607,512 bytes.
+- The compiled parser grew from 604,070 to 607,512 bytes on the prototype, and to 608,991 as built, with the place read from a text.
 
 ## Goals / Non-Goals
 
@@ -59,7 +59,9 @@ Non-goals:
 ### The place counts with four things
 
 - The kind and the name of the context, whether its document is in quirks mode, and whether a `form` stands around the context or is it. The Standard reads a fragment by these, and each changes a tree: `<tr>` in a `table` and in a `div`, `<p>a<table>` on a page in quirks mode, a `<form>` inside a `form`.
-- The content of a `template` belongs to a document of its own in the Standard, which is never in quirks mode. lumeki holds no such document, so the change passes no quirks for a `template` and for what stands in its content.
+- The content of a `template` belongs to a document of its own in the Standard, which is never in quirks mode. lumeki holds no such document, so the change passes no quirks for what stands in the content of a `template`. The `template` itself belongs to its page, and is read with the mode of the page. A Chromium 160 reads the `template` itself without quirks; the Standard is followed, because the spec promises its tree.
+- An element that a test took out of the content of a `template` is read as an element of the page. A browser goes on reading it without quirks, because the element keeps the document of the content. lumeki would need to remember where a node came from for a page in quirks mode alone.
+- A `form` in the text of a set into a `template` is dropped as in another place: one `form` stays of two that are nested, and none where the `template` stands in a `form`. `parse` keeps both for the same text inside a `template`, because the `template` is then among the open elements, which it is not in a fragment. This is a reading of the Standard, and a Chromium 160 and jsdom 31 give the same.
 - An `annotation-xml` of MathML whose `encoding` is `text/html` or `application/xhtml+xml` holds HTML. The tree of `scraper` does not tell the parser so. The change passes such a context as the `foreignObject` of SVG, which the parser reads in the same way: both are a place of HTML inside foreign content, and the Standard reads a fragment in both as in a body.
 - The attributes of the context are not passed. No other attribute of a context changes what the Standard reads.
 
@@ -87,6 +89,11 @@ Non-goals:
 
 - The children are taken out and the new nodes put in with the links of the other changes, so what the spec `changing` says of a node that is taken out, of what a test holds and of what is given back holds for a set without a rule of its own.
 - A page that was not changed before turns into nodes at its first set, as at each first change.
+
+### A node keeps texts of its own
+
+- The nodes that are made of a table hold texts that do not keep the text of the whole table. The runtime cuts a long text out of a larger one by pointing into it, so one paragraph that a test held of a set of 60,000 elements kept the text of all of them: 20 such paragraphs held 10.9 megabytes.
+- The same holds for a node that a test takes out of a page that `parse` gave, since both are made by the same code.
 
 ### What stays refused
 
@@ -127,7 +134,11 @@ Each is proposed by itself: the forms on a changing page, with the states of rad
 
 One run searched the 6 requirements and 25 scenarios of the two delta specs. It returned 33 clauses, 2 of them not shown, one with no scenario and one in part, and 3 behaviors.
 
+A second run searched "The text of a set is read as a part of a page", "The value of a set is made a text before the element changes" and "Setting the HTML inside costs less than it costs with jsdom", whose sentences a review of the built code changed. It returned 26 clauses, 3 of them shown in part, and 1 behavior.
+
 Ended: 2026-12-25T04:49:08Z
+
+Ended: 2026-12-25T05:35:37Z
 
 Cut:
 
@@ -145,6 +156,10 @@ Added:
 | "read by the parser, before the element is changed" had no scenario, and a set at which the parser fails could throw nothing | "A text at which the parser fails SHALL throw the error that the spec `parsing` requires of a failure of the parser" | "A set at which the parser fails" |
 | The bound of half was shown for a small page alone, and the proposal gave 0.94 for a large one | The requirement bounds a text of 1,000 nodes by half and a small text by the time of jsdom. The 0.94 was the search for the element, and the set alone was measured at 0.26 to 0.43 | "Sets on a page of 11,000 nodes" |
 | A set as the first change of a small page takes more CPU time than with jsdom, against the proposal | "and also where the set is the first change of a small page" | "A set as the first change of a small page" |
+| Second run: a small text on a small page that was changed before was shown by no scenario that names the size of its page | | "Sets in turn" names a small page |
+| Second run: a held node keeps nothing of the text, shown for an id alone | | "One node held of each set" holds a text, a comment and an element with an attribute and a text |
+| Second run: what a set as the first change pays was shown for a small page alone | "Parsing a page of 11,000 nodes, setting `innerHTML` of one of its elements as the first change of the page, and reading each of its nodes SHALL stay within what the requirement … bounds for a page that is changed once" | "A set as the first change of a page of 11,000 nodes", measured at 0.27 of the CPU time and 0.12 of the memory |
+| Second run: a set of many more than 1,000 nodes takes more CPU time than with jsdom, against the proposal | "and to one of 11,000 nodes" | "One set of 11,000 nodes", measured at 0.20 and 0.17 |
 
 Asked:
 
@@ -154,7 +169,7 @@ Dropped:
 
 - none
 
-Not searched: the sentences of the table above and the three scenarios that it added, "A set at which the parser fails", "Sets on a page of 11,000 nodes" and "A set as the first change of a small page".
+Not searched: the sentences of the table above and the scenarios that it added: "A set at which the parser fails", "Sets on a page of 11,000 nodes", "A set as the first change of a small page", "One set of 11,000 nodes" and "A set as the first change of a page of 11,000 nodes".
 
 ## How it is tested
 

@@ -22,14 +22,22 @@ export interface ElementToChange<Each> extends ParentToChange<Each> {
   remove: () => void;
 }
 
-interface ListToChange<Each>
-  extends Placed<Each>, Pick<ParentToChange<Each>, "appendChild"> {
-  firstElementChild: Placed<Each> | null;
+interface HolderOfHtml {
+  innerHTML: string;
 }
 
-interface BodyToChange<Each> extends ParentToChange<Each> {
+interface ItemToChange<Each> extends Placed<Each>, HolderOfHtml {}
+
+interface ListToChange<Each>
+  extends
+    Placed<Each>,
+    HolderOfHtml,
+    Pick<ParentToChange<Each>, "appendChild"> {
+  firstElementChild: ItemToChange<Each> | null;
+}
+
+interface BodyToChange<Each> extends ParentToChange<Each>, HolderOfHtml {
   firstElementChild: ListToChange<Each> | null;
-  innerHTML: string;
 }
 
 export interface DocumentToChange<
@@ -38,7 +46,7 @@ export interface DocumentToChange<
   body: BodyToChange<Each>;
   createElement: (name: string) => Each;
   getElementById: (id: string) => unknown;
-  querySelector: (selector: string) => unknown;
+  querySelector: (selector: string) => { textContent: string | null } | null;
   querySelectorAll: (selector: string) => ArrayLike<unknown>;
 }
 
@@ -91,12 +99,19 @@ function loadOfChanges<Each extends ElementToChange<Each>>(
   }
 }
 
+function listOf<Each extends ElementToChange<Each>>({
+  body,
+}: DocumentToChange<Each>) {
+  const list = body.firstElementChild;
+  const first = list?.firstElementChild;
+  if (!list || !first) throw new Error("the page has no list with an item");
+  return { list, first };
+}
+
 function changesAndReadsInTurn<Each extends ElementToChange<Each>>(
   document: DocumentToChange<Each>,
 ) {
-  const list = document.body.firstElementChild;
-  const first = list?.firstElementChild;
-  if (!list || !first) throw new Error("the page has no list with an item");
+  const { list, first } = listOf(document);
   return everyPlace(300).map((turn) => {
     const id = `added-${String(turn)}` as const;
     const item = document.createElement("li");
@@ -154,6 +169,43 @@ function fieldsOfFormsPutInAndTakenOut<Each extends ElementToChange<Each>>(
   }).length;
 }
 
+export function htmlOfItems(count: ArrayLike<unknown>["length"], turn = 0) {
+  return everyPlace(count)
+    .map((place) => {
+      const id = String(place + turn);
+      return `<li class="item" data-n="${id}"><a href="/items/${id}">Item ${id}</a></li>` as const;
+    })
+    .join("");
+}
+
+const itemsOf30Nodes = 10;
+
+const listOf1000Nodes = `<ul>${htmlOfItems(333)}</ul>` as const;
+
+const listOf11000Nodes = `<ul>${htmlOfItems(3666)}</ul>` as const;
+
+const paragraphWithTextsOf21Letters =
+  '<p id="an-id-with-21-letters">a text with 21 letters<!--a comment, 21 letters--><em title="a title of 21 letters">an emphasis, 21 chars</em></p>';
+
+function setInTurn<Read>(holder: HolderOfHtml, read: (turn: string) => Read) {
+  return everyPlace(300).map((turn) => {
+    holder.innerHTML = htmlOfItems(itemsOf30Nodes, turn);
+    return read(String(turn));
+  });
+}
+
+function oneNodeHeldOfEachSet<Each extends ElementToChange<Each>>({
+  body,
+}: DocumentToChange<Each>) {
+  const others = "<i>other</i>".repeat(60_000);
+  return everyPlace(20).flatMap(() => {
+    body.innerHTML = `${paragraphWithTextsOf21Letters}${others}`;
+    const { firstElementChild } = body;
+    body.innerHTML = "";
+    return firstElementChild ?? [];
+  });
+}
+
 export function worksOn<Each extends ElementToChange<Each>>(
   document: DocumentToChange<Each>,
 ) {
@@ -177,5 +229,28 @@ export function worksOn<Each extends ElementToChange<Each>>(
       return "taken out";
     },
     putFormsInAndTakeOut: () => fieldsOfFormsPutInAndTakenOut(document),
+    setTheBody: () => {
+      document.body.innerHTML = listOf1000Nodes;
+      return "set";
+    },
+    setTheBodyToALargeList: () => {
+      document.body.innerHTML = listOf11000Nodes;
+      return "set";
+    },
+    setAnItemAndRead: () => {
+      listOf(document).first.innerHTML = htmlOfItems(itemsOf30Nodes);
+      return countOfTheNodes(document);
+    },
+    setTheList: () => {
+      listOf(document).list.innerHTML = htmlOfItems(itemsOf30Nodes);
+      return "set";
+    },
+    setTheListAndReadInTurn: () =>
+      setInTurn(
+        listOf(document).list,
+        (turn) => document.querySelector(`[data-n="${turn}"]`)?.textContent,
+      ),
+    setAndHoldOneNodeInTurn: () => oneNodeHeldOfEachSet(document),
+    setAnItemInTurn: () => setInTurn(listOf(document).first, () => "set"),
   };
 }
