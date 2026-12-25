@@ -51,7 +51,7 @@ const cleaners = new Map<TypeOfAnInput, (text: string) => string>([
 function cleaned(page: Page, row: Row, text: string) {
   const type = typeOfAnInput(page, row);
   if (type === "email" && has(page, row, "multiple"))
-    return addressesIn(text).join(",");
+    return addressesIn(withoutLineBreaks(text)).join(",");
   return (cleaners.get(type) ?? withoutLineBreaks)(text);
 }
 

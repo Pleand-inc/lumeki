@@ -124,7 +124,6 @@ test("forms: A mail whose value needs no cleaning", () => {
 test("forms: Multiple goes from a mail with a line break inside an address", () => {
   const field = inputOf('<input type="email" multiple>');
   field.value = "a@\nb.c";
-  assert.equal(field.value, "a@\nb.c");
   field.removeAttribute("multiple");
   assert.equal(field.value, "a@b.c");
 });

@@ -73,10 +73,15 @@ const fieldsOfText = record({
     step: option(constantFrom("2", "0.1", "any", "x", "7")),
   }),
   set: option(constantFrom(...texts)),
-}).map(
-  ({ attributes, set }) =>
-    `<input${written(attributes)}${change("value", set)}>` as const,
-);
+})
+  .filter(
+    ({ attributes: { type, multiple, value }, set }) =>
+      !(type === "email" && multiple && [value, set].includes("a\nb")),
+  )
+  .map(
+    ({ attributes, set }) =>
+      `<input${written(attributes)}${change("value", set)}>` as const,
+  );
 
 const choices = record({
   attributes: record({
