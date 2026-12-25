@@ -1,3 +1,18 @@
+export type MemberThatIsSet =
+  | "value"
+  | "checked"
+  | "selected"
+  | "selectedIndex"
+  | "name"
+  | "type"
+  | "defaultValue"
+  | "defaultChecked"
+  | "disabled"
+  | "multiple"
+  | "size"
+  | "defaultSelected"
+  | "text";
+
 export type Step =
   | {
       does: "make";
@@ -11,13 +26,8 @@ export type Step =
   | { does: "removeAttribute"; key: string; name: string }
   | { does: "setText"; key: string; text: string }
   | { does: "addText"; key: string; text: string }
-  | {
-      does: "set";
-      key: string;
-      member: "value" | "checked" | "selected" | "selectedIndex";
-      to: unknown;
-    }
-  | { does: "click"; key: string };
+  | { does: "set"; key: string; member: MemberThatIsSet; to: unknown }
+  | { does: "click" | "reset"; key: string };
 
 interface ElementOfAPage<Each> {
   localName: string;
@@ -43,6 +53,12 @@ const membersOfATag = new Map([
   ["fieldset", ["form"]],
   ["option", ["selected"]],
 ]);
+
+function callOn(node: object, method: unknown) {
+  if (typeof method !== "function")
+    throw new TypeError("a step calls a method that its node does not have");
+  Reflect.apply(method, node, []);
+}
 
 export class PageOfFields<Each extends ElementOfAPage<Each>> {
   readonly nodes = new Map<string, Each>();
@@ -96,9 +112,7 @@ export class PageOfFields<Each extends ElementOfAPage<Each>> {
         return;
       default: {
         const node = this.nodeAt(step.key);
-        if (!("click" in node) || typeof node.click !== "function")
-          throw new TypeError(`${step.key} has no click`);
-        Reflect.apply(node.click, node, []);
+        callOn(node, Reflect.get(node, step.does));
       }
     }
   }

@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import * as lumeki from "lumeki";
-import { HTMLInputElement, NotHeldError, parse } from "lumeki";
+import {
+  HTMLInputElement,
+  HTMLSelectElement,
+  NotHeldError,
+  parse,
+} from "lumeki";
 import { Element } from "lumeki/src/nodes/element";
 import {
   assertChangesNoDocument,
@@ -10,7 +15,6 @@ import {
   called,
   firstIn,
   htmlOf,
-  selectsOf,
 } from "lumeki/test/fields";
 import {
   elementOf,
@@ -144,64 +148,68 @@ test("missing-parts: The state of a field", () => {
   assert.equal(htmlOf(document), written);
 });
 
-function setterOf(html: string, selector: string) {
-  const document = parse(html);
-  const element = document.querySelector(selector);
-  assert.ok(element, html);
-  return {
-    document,
-    set: (member: string) => Reflect.set(element, member, ""),
-  };
-}
-
-const membersThatStandInAnAttribute = [
+const fieldsWhoseMembersAreSet = [
   {
     html: "<input>",
     selector: "input",
-    members: [
-      "disabled",
-      "required",
-      "readOnly",
-      "multiple",
-      "type",
-      "name",
-      "defaultValue",
-    ],
+    members: {
+      disabled: true,
+      required: true,
+      readOnly: true,
+      multiple: true,
+      type: "email",
+      name: "a",
+      defaultValue: "b",
+    },
+    after:
+      '<input disabled="" required="" readonly="" multiple="" type="email" name="a" value="b">',
   },
   {
     html: '<input type="hidden">',
     selector: "input",
-    members: ["defaultValue"],
+    members: { defaultValue: "b" },
+    after: '<input type="hidden" value="b">',
   },
   {
     html: '<input type="checkbox">',
     selector: "input",
-    members: ["defaultChecked"],
+    members: { defaultChecked: true },
+    after: '<input type="checkbox" checked="">',
   },
   {
     html: "<select><option>a</option></select>",
     selector: "option",
-    members: ["defaultSelected", "value"],
+    members: { defaultSelected: true, value: "b" },
+    after: '<select><option selected="" value="b">a</option></select>',
   },
   {
     html: "<form></form>",
     selector: "form",
-    members: ["method", "enctype", "noValidate"],
+    members: { method: "post", enctype: "text/plain", noValidate: true },
+    after: '<form method="post" enctype="text/plain" novalidate=""></form>',
   },
 ];
 
 test("missing-parts: A member of a field that stands in an attribute", async (context) => {
-  for (const { html, selector, members } of membersThatStandInAnAttribute)
-    for (const member of members)
-      await context.test(`${member} of ${html}`, () => {
-        const { document, set } = setterOf(html, selector);
-        const written = document.documentElement?.outerHTML;
-        assertChangesNoDocument(() => set(member), member);
-        assert.equal(document.documentElement?.outerHTML, written);
-      });
-  const { options } = selectsOf("<select><option>a</option></select>")[0];
-  assert.throws(() => Object.assign(options, { length: 0 }), /length/u);
-  assert.equal(options.length, 1);
+  for (const { html, selector, members, after } of fieldsWhoseMembersAreSet)
+    await context.test(html, () => {
+      const document = parse(html);
+      const element = document.querySelector(selector);
+      assert.ok(element);
+      for (const [member, value] of Object.entries(members))
+        Reflect.set(element, member, value);
+      assert.equal(document.body.innerHTML, after);
+    });
+});
+
+test("missing-parts: The count of the options of a select", () => {
+  const document = parse("<select><option>a</option></select>");
+  const written = htmlOf(document);
+  const select = firstIn(document, "select", HTMLSelectElement);
+  for (const holder of [select, select.options])
+    assert.throws(() => Object.assign(holder, { length: 0 }), /length/u);
+  assert.equal(select.options.length, 1);
+  assert.equal(htmlOf(document), written);
 });
 
 const classOfEachTagWithMembersOfItsOwn = {
