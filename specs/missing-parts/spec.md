@@ -34,14 +34,24 @@ A selector that a browser takes and lumeki does not hold SHALL throw an error th
 - **WHEN** a page is asked for `:hover`, `:valid`, `:read-only`, `:lang(ko)`, `p::before`, `:is(p, :focus)`, `:where(p, :target)`, `:not(:invalid)` and `:has(:default)`
 - **THEN** each throws an error that names, in this order, `:hover`, `:valid`, `:read-only`, `:lang()`, `::before`, `:focus`, `:target`, `:invalid` and `:default`, and that is no `SyntaxError`
 
-### Requirement: A change of the document throws
+### Requirement: A change that is not held throws
 
-Assigning to a member of a node, of its `dataset` or of a list, or calling a method that would change the document, SHALL throw an error and leave the document as it was. The state of a field that the spec `forms` lets a test set is no part of the document. A member of a field that a browser writes into an attribute is one.
+Assigning to a member of a node, of its `dataset` or of a list, or calling a method that would change the document, SHALL throw an error that names the member and leave the document as it was, unless the spec `changing` holds that change. The state of a field that the spec `forms` lets a test set is no part of the document. A member of a field that a browser writes into an attribute is one.
 
 #### Scenario: An assignment and a call
 
-- **WHEN** a test sets `textContent` and `dataset.state` of an element, and calls `setAttribute`, `classList.add` and `remove` of it
+- **WHEN** a test sets `className`, `id`, `innerHTML`, `outerHTML` and `dataset.state` of an element and `data` of a text, and calls `classList.add`, `prepend`, `before`, `after`, `replaceWith`, `replaceChildren` and `insertAdjacentHTML` of that element
 - **THEN** each throws an error that names the member, and the HTML of the page is what it was
+
+#### Scenario: A change that is held
+
+- **WHEN** a test calls `setAttribute` of an element and then `remove` of it
+- **THEN** neither throws, and the page no longer holds the element
+
+#### Scenario: The state of a field
+
+- **WHEN** a test sets `value` of a text field and `checked` of a checkbox
+- **THEN** neither throws, and the HTML of the page is what it was
 
 #### Scenario: A member of a field that stands in an attribute
 
@@ -50,7 +60,7 @@ Assigning to a member of a node, of its `dataset` or of a list, or calling a met
 
 ### Requirement: The types hold what is there
 
-The types of the package SHALL name the members that lumeki holds and no other member of the DOM, and SHALL let no test name another type for what a selector finds. They SHALL let a test set the members that the spec `forms` lets it set, and no other member. The class of each kind of element that holds a member of its own SHALL be an export of the package under the name that a browser gives it, an element of that kind SHALL be an instance of it, and what `instanceof` lets through SHALL have those members for TypeScript. The `FormData` of the package SHALL be for TypeScript a `FormData` of the runtime.
+The types of the package SHALL name the members that lumeki holds and no other member of the DOM, and SHALL let no test name another type for what a selector finds. They SHALL let a test set the members that the specs `forms` and `changing` let it set, and no other member. `createElement` SHALL give, for TypeScript, the class of the tag where the package exports one and an `Element` for each other name, and `appendChild`, `insertBefore` and `removeChild` SHALL give the type of the node that they were given. The class of each kind of element that holds a member of its own SHALL be an export of the package under the name that a browser gives it, an element of that kind SHALL be an instance of it, and what `instanceof` lets through SHALL have those members for TypeScript. The `FormData` of the package SHALL be for TypeScript a `FormData` of the runtime.
 
 #### Scenario: A test that uses a missing member
 
@@ -64,7 +74,7 @@ The types of the package SHALL name the members that lumeki holds and no other m
 
 #### Scenario: A test that names a type for what it finds
 
-- **WHEN** TypeScript checks `document.querySelector<HTMLInputElement>("input")` and `document.querySelectorAll<HTMLInputElement>("input")`
+- **WHEN** TypeScript checks `document.querySelector<HTMLInputElement>("input")`, `document.querySelectorAll<HTMLInputElement>("input")` and `element.closest<HTMLFormElement>("form")`
 - **THEN** it reports for each that the method takes no type
 
 #### Scenario: A test that asks for the class of an element
@@ -81,6 +91,16 @@ The types of the package SHALL name the members that lumeki holds and no other m
 
 - **WHEN** a page holds a `form`, an `input`, a `textarea`, a `select`, an `option`, an `optgroup`, a `button`, a `fieldset`, an `output`, an `object`, a `template` and a paragraph
 - **THEN** each but the paragraph is an instance of the export that has the name of its interface in a browser, the paragraph is an instance of none of them, and the package has no other export that is the class of an element
+
+#### Scenario: A test that changes the tree
+
+- **WHEN** TypeScript checks a file that sets `textContent` and `nodeValue` of an element, of a text, of a comment and of the content of a template, each to a text and to `null`, calls each method that the spec `changing` holds with the values that it takes, and sets `className` of that element
+- **THEN** it reports that `className` cannot be assigned, and nothing else
+
+#### Scenario: What a call that changes the tree gives
+
+- **WHEN** TypeScript checks a file that reads `value` of `document.createElement("input")` and of `document.createElement("p")`, and `getAttribute` of what `appendChild`, `insertBefore` and `removeChild` give for an element
+- **THEN** it reports that `value` does not exist for the paragraph, and nothing else
 
 ### Requirement: The types say what a page always holds
 
