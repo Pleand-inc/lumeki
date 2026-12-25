@@ -7,25 +7,42 @@ import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { ParentNode } from "lumeki/src/nodes/parent-node";
 import { wordsOf } from "lumeki/src/words";
 
-function firstPartNamed(document: Document, names: string[]) {
-  return (
-    Array.from(document.documentElement?.children ?? []).find(({ localName }) =>
+function partOfEachPage<Part>(part: Part | null | undefined, name: string) {
+  if (part === null || part === undefined)
+    throw new TypeError(
+      `each page has ${name}, and the rows of this one hold none`,
+    );
+  return part;
+}
+
+function partNamed(document: Document, names: string[]) {
+  return partOfEachPage(
+    Array.from(document.documentElement.children).find(({ localName }) =>
       names.includes(localName),
-    ) ?? null
+    ),
+    names.join(" or "),
   );
 }
 
 export class Document extends ParentNode {
+  get textContent() {
+    return null;
+  }
+
+  get ownerDocument() {
+    return null;
+  }
+
   get documentElement() {
-    return this.firstElementChild;
+    return partOfEachPage(this.firstElementChild, "html");
   }
 
   get head() {
-    return firstPartNamed(this, ["head"]);
+    return partNamed(this, ["head"]);
   }
 
   get body() {
-    return firstPartNamed(this, ["body", "frameset"]);
+    return partNamed(this, ["body", "frameset"]);
   }
 
   get doctype() {

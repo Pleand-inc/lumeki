@@ -27,6 +27,14 @@ function attributeOf(element: Element, name: string) {
 }
 
 export class Element extends ParentNode {
+  get textContent() {
+    return this[treeOf].page.textInside(this[rowOf]);
+  }
+
+  get ownerDocument() {
+    return this[treeOf].document;
+  }
+
   get tagName() {
     return this.nodeName;
   }

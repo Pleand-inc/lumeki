@@ -1,4 +1,5 @@
 import { ConstantsOfANode } from "lumeki/src/nodes/constants";
+import type { Document } from "lumeki/src/nodes/document";
 import { areEqual } from "lumeki/src/nodes/equal";
 import { findTreeOf, rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { listOf } from "lumeki/src/nodes/lists";
@@ -87,17 +88,9 @@ export abstract class Node extends ConstantsOfANode {
       : null;
   }
 
-  get textContent() {
-    const { page } = this[treeOf];
-    const kind = page.kindOf(this[rowOf]);
-    return page.isElement(this[rowOf]) || kind === "fragment"
-      ? page.textInside(this[rowOf])
-      : this.nodeValue;
-  }
+  abstract get textContent(): string | null;
 
-  get ownerDocument() {
-    return this[treeOf].documentAround(this[rowOf]);
-  }
+  abstract get ownerDocument(): Document | null;
 
   get parentNode() {
     return this[treeOf].nodeOrNull(this[treeOf].page.parentOf(this[rowOf]));

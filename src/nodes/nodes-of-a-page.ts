@@ -74,8 +74,4 @@ export class NodesOfAPage implements Tree {
   elementOrNull(row: Row | undefined) {
     return row === undefined ? null : this.elementAt(row);
   }
-
-  documentAround(row: Row) {
-    return row === this.page.document ? null : this.document;
-  }
 }
