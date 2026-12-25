@@ -1,3 +1,4 @@
+import type { StateOfAField } from "lumeki/src/forms/state";
 import type { Node } from "lumeki/src/nodes/node";
 import { numberIn, type Row } from "lumeki/src/numbers";
 import type { KindOfARow } from "lumeki/src/page";
@@ -14,6 +15,7 @@ export class LinkedNode {
   last: LinkedNode | undefined = undefined;
   contentOrTemplate: LinkedNode | undefined = undefined;
   node: Node | undefined = undefined;
+  field: StateOfAField | undefined = undefined;
 
   constructor(kind: KindOfARow, text: string, words?: string[]) {
     this.kind = kind;

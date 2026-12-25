@@ -1,10 +1,14 @@
-import type { LinkedNodeOf } from "lumeki/src/linked-node";
+import { linkedIn } from "lumeki/src/linked-node";
 import type { Row } from "lumeki/src/numbers";
 
+export interface Held<State> {
+  state: State;
+  isWritten: boolean;
+}
+
 interface States<State> {
-  get: (row: Row) => State | undefined;
-  has: (row: Row) => boolean;
-  set: (row: Row, state: State) => unknown;
+  get: (row: Row) => Held<State> | undefined;
+  set: (row: Row, held: Held<State>) => unknown;
 }
 
 export interface StateOfTheFields {
@@ -13,22 +17,43 @@ export interface StateOfTheFields {
   selected: States<boolean>;
 }
 
-function moved<State>(states: Map<Row, State>, linkedNodeOf: LinkedNodeOf) {
-  return new WeakMap<Row, State>(
-    Array.from(states, ([row, state]) => [linkedNodeOf(row), state]),
-  );
+export class StateOfTheRows implements StateOfTheFields {
+  readonly values = new Map<Row, Held<string>>();
+  readonly checked = new Map<Row, Held<boolean>>();
+  readonly selected = new Map<Row, Held<boolean>>();
 }
 
-export class StateOfTheRows implements StateOfTheFields {
-  readonly values = new Map<Row, string>();
-  readonly checked = new Map<Row, boolean>();
-  readonly selected = new Map<Row, boolean>();
+export interface StateOfAField {
+  values: Held<string> | undefined;
+  checked: Held<boolean> | undefined;
+  selected: Held<boolean> | undefined;
+}
 
-  movedTo(linkedNodeOf: LinkedNodeOf) {
-    return {
-      values: moved(this.values, linkedNodeOf),
-      checked: moved(this.checked, linkedNodeOf),
-      selected: moved(this.selected, linkedNodeOf),
-    } satisfies StateOfTheFields;
+class StatesOnTheNodes<Kind extends keyof StateOfAField> {
+  readonly #kind: Kind;
+
+  constructor(kind: Kind) {
+    this.#kind = kind;
   }
+
+  get(row: Row) {
+    return linkedIn(row).field?.[this.#kind];
+  }
+
+  set(row: Row, held: StateOfAField[Kind]) {
+    const node = linkedIn(row);
+    node.field ??= {
+      values: undefined,
+      checked: undefined,
+      selected: undefined,
+    };
+    node.field[this.#kind] = held;
+  }
+}
+
+export class StateOfTheNodes implements StateOfTheFields {
+  readonly values = new StatesOnTheNodes("values");
+  readonly checked = new StatesOnTheNodes("checked");
+  readonly selected = new StatesOnTheNodes("selected");
+  hasAnInputThatNamedAForm = false;
 }

@@ -49,6 +49,7 @@
     "build:parser": "node scripts/build-parser.ts",
     "build:dist": "node --eval \"fs.rmSync('dist', { recursive: true, force: true })\" && tsrs --project tsconfig.build.json",
     "members:write": "node scripts/write-members-of-the-dom.ts",
+    "chromium:ask": "node scripts/ask-chromium.ts",
     "notices:write": "node scripts/write-notices.ts",
     "notices:check": "node scripts/check-notices.ts",
     "typecheck": "tsrs --noEmit",

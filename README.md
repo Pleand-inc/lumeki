@@ -33,6 +33,7 @@ if (form instanceof HTMLFormElement && mail instanceof HTMLInputElement) {
 - A part of the DOM that lumeki does not hold throws an error that names it, so no test passes because something is missing.
 - A test makes nodes with `createElement`, `createElementNS` and `createTextNode`, puts them in and takes them out with `append`, `appendChild`, `insertBefore`, `removeChild` and `remove`, and sets `innerHTML`, `textContent`, `nodeValue` and attributes. Another change, such as setting `outerHTML` or `className`, throws an error that names it.
 - The value of a field, a checked box and a selected option are set beside the document. The validity of a field and the `FormData` of a form answer from them, and no event is fired.
+- What a field holds goes through a change of the page as in a browser. A radio button that is not checked stays so when the checked one of its group is taken out, and a checked one that is put in unchecks the others.
 
 The package runs in Node.js 26 or later and needs no other package. Its types name the `FormData` of the runtime, so a TypeScript project names the library `dom` or `webworker`, or has the types of Node.js. Only what `lumeki` exports is promised: an import of a module under `lumeki/src/` may stop working in any version.
 
@@ -58,6 +59,8 @@ The checks of a pull request are in `.github/workflows/check.yml`.
 A version goes to npm when its tag is pushed: `v` and the version of `package.json`, on a commit of `main`. `.github/workflows/publish.yml` builds, tests and publishes it, with trusted publishing of npm and no token.
 
 `src/members-of-the-dom.json` holds the members that a browser gives to each kind of node. `pnpm run members:write` writes it again after a new version of TypeScript.
+
+`test/answers-of-chromium.jsonl` holds what a Chromium answered for the fields of a page after each of the changes that `test/random-steps.ts` makes, and names the version of that Chromium. `test/changing-fields.test.ts` holds lumeki to these answers and starts no browser. `pnpm run chromium:ask <path of a chrome-headless-shell>` asks the browser at that path and writes the file again. Where lumeki answers otherwise, the file holds the answer of lumeki too, with its reason. The command names each sequence that has no reason yet, and the test fails until one is written into the file.
 
 `THIRD-PARTY-NOTICES.md` holds the licence of each crate that the parser is built from, and of the standard library of Rust. `pnpm run notices:write` writes it again after `parser/Cargo.lock` or the toolchain changed, and `pnpm run notices:check` fails while it differs.
 

@@ -1,4 +1,6 @@
 import { classOfATag } from "lumeki/src/forms/elements/classes-of-the-tags";
+import { holdTheFieldsOf } from "lumeki/src/forms/fields-of-a-table";
+import { StateOfTheNodes } from "lumeki/src/forms/state";
 import { isLinked, linkedNodesOf } from "lumeki/src/linked-node";
 import { Comment, Text } from "lumeki/src/nodes/character-data";
 import { Document } from "lumeki/src/nodes/document";
@@ -43,9 +45,11 @@ export class NodesOfAPage implements Tree {
       }
       known.clear();
     }
+    const fields = new StateOfTheNodes();
+    holdTheFieldsOf(this.page, linkedNodeOf, fields);
     const page = new PageOfLinkedNodes(
       linkedNodeOf(this.page.document),
-      this.page.fields.movedTo(linkedNodeOf),
+      fields,
       this.page.isInQuirksMode,
     );
     this.page = page;

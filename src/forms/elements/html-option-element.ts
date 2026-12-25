@@ -5,11 +5,11 @@ import { booleanFor } from "lumeki/src/forms/elements/kinds-of-values";
 import {
   isSelected,
   optionsOf,
+  selectOf,
   setSelected,
   textOfAnOption,
   valueOfAnOption,
 } from "lumeki/src/forms/options";
-import { selectAround } from "lumeki/src/forms/owners";
 import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 
 export class HTMLOptionElement extends HTMLElement {
@@ -39,7 +39,7 @@ export class HTMLOptionElement extends HTMLElement {
 
   get index() {
     const { page } = this[treeOf];
-    const select = selectAround(page, this[rowOf]);
+    const select = selectOf(page, this[rowOf]);
     return select === undefined
       ? 0
       : optionsOf(page, select).indexOf(this[rowOf]);

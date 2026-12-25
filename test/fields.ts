@@ -10,6 +10,25 @@ import {
   parse,
 } from "lumeki";
 
+export const typesWithoutATextOfTheirOwn = [
+  "hidden",
+  "submit",
+  "image",
+  "reset",
+  "button",
+  "checkbox",
+  "radio",
+];
+
+export const typesThatAreNotHeld = [
+  "month",
+  "week",
+  "time",
+  "datetime-local",
+  "range",
+  "color",
+];
+
 interface Holder {
   querySelectorAll: (selector: string) => Iterable<Element>;
 }

@@ -19,6 +19,8 @@ import {
   htmlOf,
   inputOf,
   inputsOf,
+  typesThatAreNotHeld,
+  typesWithoutATextOfTheirOwn,
 } from "lumeki/test/fields";
 
 const valuesThatFit = [
@@ -35,25 +37,6 @@ const valuesThatFit = [
 const fieldsOfText = valuesThatFit
   .map(({ type, value }) => `<input type="${type}" value="${value}">` as const)
   .join("");
-
-const typesWithoutATextOfTheirOwn = [
-  "hidden",
-  "submit",
-  "image",
-  "reset",
-  "button",
-  "checkbox",
-  "radio",
-];
-
-const typesThatAreNotHeld = [
-  "month",
-  "week",
-  "time",
-  "datetime-local",
-  "range",
-  "color",
-];
 
 test("forms: The value that the page gives", () => {
   const document = parse(
@@ -166,6 +149,17 @@ test("forms: A default value that is cleaned", () => {
       " a@b , c@d ",
     ],
   );
+});
+
+test("forms: An element inside a textarea", () => {
+  const document = parse("<textarea>one</textarea>");
+  const area = firstIn(document, "textarea", HTMLTextAreaElement);
+  const inside = document.createElement("div");
+  inside.textContent = "inside";
+  area.append(inside);
+  assert.deepEqual([area.value, area.defaultValue], ["one", "one"]);
+  area.append(" two");
+  assert.deepEqual([area.value, area.defaultValue], ["one two", "one two"]);
 });
 
 test("forms: A type that the Standard does not know", () => {
