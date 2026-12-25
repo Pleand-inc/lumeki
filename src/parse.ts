@@ -1,5 +1,5 @@
 import { NodesOfAPage } from "lumeki/src/nodes/nodes-of-a-page";
-import { Page } from "lumeki/src/page";
+import { PageOfATable } from "lumeki/src/page-of-a-table";
 import { numbersOf } from "lumeki/src/parser";
 
 function kindOfValue(value: unknown) {
@@ -11,5 +11,5 @@ export function parse(html: string) {
     throw new TypeError(
       `parse takes a text, and it was given a value of the kind ${kindOfValue(html)}`,
     );
-  return new NodesOfAPage(new Page(numbersOf(html))).document;
+  return new NodesOfAPage(new PageOfATable(numbersOf(html))).document;
 }

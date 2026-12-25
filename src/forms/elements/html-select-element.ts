@@ -64,6 +64,17 @@ export class HTMLSelectElement extends HTMLElement {
     );
   }
 
+  override remove(place?: PlaceInAList) {
+    if (place === undefined) {
+      super.remove();
+      return;
+    }
+    const wanted = numberFor("remove of <select>", place);
+    Array.from(this.options)
+      .find((_, index) => index === wanted)
+      ?.remove();
+  }
+
   get form() {
     return formAround(this);
   }

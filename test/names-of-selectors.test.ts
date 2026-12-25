@@ -68,3 +68,18 @@ test("an attribute with a namespace is not found by its written name", () => {
     assert.equal(ours.querySelector("a")?.getAttribute(name), "b");
   }
 });
+
+test("an attribute with a namespace keeps it until a test takes the attribute away", () => {
+  for (const name of attributesWithANamespace) {
+    const { ours, theirs } = readTwice(`<svg><a ${name}="b"></a></svg>`);
+    const selector = `[${name.replace(":", "\\:")}="c"]` as const;
+    for (const document of [ours, theirs]) {
+      const element = document.querySelector("a");
+      element?.setAttribute(name, "c");
+      assert.equal(document.querySelector(selector), null, name);
+      element?.removeAttribute(name);
+      element?.setAttribute(name, "c");
+      assert.equal(document.querySelector(selector), element, name);
+    }
+  }
+});

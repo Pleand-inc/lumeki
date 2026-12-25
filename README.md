@@ -2,7 +2,7 @@
 
 A DOM for tests that read the HTML of a server, written in Rust and TypeScript. It takes the place of jsdom in tests that need no browser: it runs no script, loads nothing, draws nothing and computes no style.
 
-It reads pages, and fills in their forms.
+It reads pages, changes their tree, and fills in their forms.
 
 ```sh
 pnpm add -D lumeki
@@ -31,7 +31,7 @@ if (form instanceof HTMLFormElement && mail instanceof HTMLInputElement) {
 
 - The document is the one that a browser with scripting turned off builds.
 - A part of the DOM that lumeki does not hold throws an error that names it, so no test passes because something is missing.
-- A document does not change. Setting a text or an attribute throws.
+- A test makes nodes with `createElement`, `createElementNS` and `createTextNode`, puts them in and takes them out with `append`, `appendChild`, `insertBefore`, `removeChild` and `remove`, and sets `textContent`, `nodeValue` and attributes. Another change, such as setting `innerHTML` or `className`, throws an error that names it.
 - The value of a field, a checked box and a selected option are set beside the document. The validity of a field and the `FormData` of a form answer from them, and no event is fired.
 
 The package runs in Node.js 26 or later and needs no other package. Its types name the `FormData` of the runtime, so a TypeScript project names the library `dom` or `webworker`, or has the types of Node.js. Only what `lumeki` exports is promised: an import of a module under `lumeki/src/` may stop working in any version.
@@ -48,6 +48,8 @@ pnpm install
 pnpm run build:parser
 pnpm run test
 ```
+
+lumeki keeps a page as the table of the parser until a test changes it, and as linked nodes after that. `pnpm run test` runs every test, and then the tests that read a page or fill its forms once more on linked nodes. `pnpm run test:linked-nodes` runs that second part alone.
 
 `pnpm run build` writes the package: the parser, and `dist/` from `src/`. `pnpm pack` then writes the file that npm takes, and `test/package.test.ts` installs that file into a folder outside the repository and uses it there.
 

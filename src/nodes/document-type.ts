@@ -1,3 +1,4 @@
+import { takeOutOfItsParent } from "lumeki/src/nodes/changes";
 import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { Node } from "lumeki/src/nodes/node";
 
@@ -5,6 +6,8 @@ export class DocumentType extends Node {
   get textContent() {
     return null;
   }
+
+  set textContent(_) {}
 
   get ownerDocument() {
     return this[treeOf].document;
@@ -20,5 +23,9 @@ export class DocumentType extends Node {
 
   get systemId() {
     return this[treeOf].page.systemIdOf(this[rowOf]);
+  }
+
+  remove() {
+    takeOutOfItsParent(this);
   }
 }
