@@ -9,13 +9,13 @@ export function groupOf(page: Page, radio: Row) {
   const name = page.attributeOf(radio, "name");
   if (name === undefined || name === "") return [radio];
   const form = formOf(page, radio);
-  return page.rowsInside(
-    rootOf(page, radio),
-    (row) =>
-      isInputOf(page, row, ["radio"]) &&
-      page.attributeOf(row, "name") === name &&
-      formOf(page, row) === form,
-  );
+  const isOfTheGroup = (row: Row) =>
+    isInputOf(page, row, ["radio"]) &&
+    page.attributeOf(row, "name") === name &&
+    formOf(page, row) === form;
+  const root = rootOf(page, radio);
+  const inside = page.rowsInside(root, isOfTheGroup);
+  return isOfTheGroup(root) ? [root, ...inside] : inside;
 }
 
 function isCheckedByThePage(page: Page, row: Row) {

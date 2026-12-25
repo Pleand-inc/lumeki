@@ -294,7 +294,10 @@ test("package: The steps of the check", () => {
     "run: pnpm run test",
   ].map((step) => steps.indexOf(`${step}\n`));
   assert.ok(parser >= 0 && notices > parser && tests > parser, steps);
-  assert.equal(ofTheRepository.scripts?.test, 'node --test "test/*.test.ts"');
+  assert.equal(
+    ofTheRepository.scripts?.test,
+    'node --test "test/*.test.ts" && pnpm run test:linked-nodes',
+  );
   for (const file of ["package.test.ts", "notices.test.ts"])
     assert.ok(existsSync(join(root, "test", file)), file);
 });

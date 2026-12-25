@@ -1,12 +1,8 @@
 import { elementOfTheId } from "lumeki/src/nodes/elements-inside";
-import { rowOf, treeOf } from "lumeki/src/nodes/keys";
-import { ParentNode } from "lumeki/src/nodes/parent-node";
+import { treeOf } from "lumeki/src/nodes/keys";
+import { ParentWhoseTextIsSet } from "lumeki/src/nodes/parent-with-a-text";
 
-export class DocumentFragment extends ParentNode {
-  get textContent() {
-    return this[treeOf].page.textInside(this[rowOf]);
-  }
-
+export class DocumentFragment extends ParentWhoseTextIsSet {
   get ownerDocument() {
     return this[treeOf].document;
   }

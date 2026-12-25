@@ -8,7 +8,10 @@ import { wordsOf } from "lumeki/src/words";
 const sizeOfASelect = /^[\t\n\f\r ]*\+?(\d+)/u;
 
 export function optionsOf(page: Page, select: Row) {
-  return page.rowsInside(select, (row) => isTag(page, row, "option"));
+  return page.rowsInside(
+    select,
+    (row) => isTag(page, row, "option") && selectAround(page, row) === select,
+  );
 }
 
 function isInAScript(page: Page, text: Row) {

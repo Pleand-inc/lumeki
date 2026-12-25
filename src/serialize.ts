@@ -77,39 +77,33 @@ export class Serializer {
   }
 
   htmlInside(around: Row) {
+    const page = this.#page;
     const pieces = new Array<string>();
-    this.#writeInside(around, pieces);
+    const open = new Array<Row>();
+    let row = this.#firstWrittenInside(around);
+    while (row !== undefined || open.length > 0) {
+      if (row === undefined) {
+        const closed = open.pop();
+        if (closed === undefined) break;
+        pieces.push(this.#endOf(closed));
+        row = page.nextOf(closed);
+      } else if (page.isElement(row)) {
+        pieces.push(this.#beginOf(row));
+        open.push(row);
+        row = this.#firstWrittenInside(row);
+      } else {
+        pieces.push(this.#withoutChildren(row));
+        row = page.nextOf(row);
+      }
+    }
     return pieces.join("");
   }
 
-  #writeInside(around: Row, pieces: string[]) {
+  #firstWrittenInside(around: Row) {
     const page = this.#page;
-    const open = new Array<Row>();
-    const closeUntil = (holds: (last: Row) => boolean) => {
-      for (
-        let last = open.at(-1);
-        last !== undefined && !holds(last);
-        last = open.at(-1)
-      ) {
-        pieces.push(this.#endOf(last));
-        open.pop();
-      }
-    };
-    this.#writeContentOfATemplate(around, pieces);
-    for (const row of page.rowsInside(around, () => true)) {
-      closeUntil((last) => page.isInside(row, last));
-      if (page.isElement(row)) {
-        pieces.push(this.#beginOf(row));
-        this.#writeContentOfATemplate(row, pieces);
-        open.push(row);
-      } else pieces.push(this.#withoutChildren(row));
-    }
-    closeUntil(() => false);
-  }
-
-  #writeContentOfATemplate(row: Row, pieces: string[]) {
-    const content = this.#page.contentOf(row);
-    if (content !== undefined) this.#writeInside(content, pieces);
+    return isOneOf(elementsWithoutAnEnd, page, around)
+      ? undefined
+      : page.firstChildOf(page.contentOf(around) ?? around);
   }
 
   #beginOf(element: Row) {

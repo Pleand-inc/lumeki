@@ -2,8 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import * as lumeki from "lumeki";
-import { NotHeldError, parse } from "lumeki";
-import { assertChangesNoDocument, selectsOf } from "lumeki/test/fields";
+import { HTMLInputElement, NotHeldError, parse } from "lumeki";
+import { Element } from "lumeki/src/nodes/element";
+import {
+  assertChangesNoDocument,
+  assertIsNotHeld,
+  called,
+  firstIn,
+  htmlOf,
+  selectsOf,
+} from "lumeki/test/fields";
 import {
   elementOf,
   everyMemberOf,
@@ -82,46 +90,56 @@ test("missing-parts: States, languages and pseudo-elements", async (context) => 
     });
 });
 
-interface ElementOfABrowser {
-  setAttribute: (name: string, value: string) => void;
-  remove: () => void;
-}
-
-interface ClassesOfABrowser {
-  add: (name: string) => void;
-}
-
-function isUsedAsInABrowser(element: object): element is ElementOfABrowser {
-  return "setAttribute" in element && "remove" in element;
-}
-
-function areUsedAsInABrowser(classes: object): classes is ClassesOfABrowser {
-  return "add" in classes;
-}
-
 test("missing-parts: An assignment and a call", async (context) => {
   const document = parse('<p class="a" data-state="b">c</p>');
-  const paragraph = document.querySelector("p");
-  assert.ok(paragraph);
-  const { classList, dataset } = paragraph;
-  assert.ok(isUsedAsInABrowser(paragraph));
-  assert.ok(areUsedAsInABrowser(classList));
-  const written = document.documentElement?.outerHTML;
+  const paragraph = firstIn(document, "p", Element);
+  const { classList, dataset, firstChild } = paragraph;
+  assert.ok(firstChild);
+  const written = htmlOf(document);
   for (const [member, change] of [
-    ["textContent", () => Reflect.set(paragraph, "textContent", "d")],
-    ["dataset.state", () => Reflect.set(dataset, "state", "d")],
-    ["setAttribute", () => paragraph.setAttribute("class", "d")],
-    ["add", () => classList.add("d")],
-    ["remove", () => paragraph.remove()],
+    ...["className", "id", "innerHTML", "outerHTML"].map(
+      (each) => [each, () => Reflect.set(paragraph, each, "d")] as const,
+    ),
+    ["dataset.state", () => Reflect.set(dataset, "state", "d")] as const,
+    ["data", () => Reflect.set(firstChild, "data", "d")] as const,
+  ])
+    await context.test(member, () => {
+      assertChangesNoDocument(change, member);
+      assert.equal(htmlOf(document), written);
+    });
+  for (const [holder, member] of [
+    [classList, "add"],
+    [paragraph, "prepend"],
+    [paragraph, "before"],
+    [paragraph, "after"],
+    [paragraph, "replaceWith"],
+    [paragraph, "replaceChildren"],
+    [paragraph, "insertAdjacentHTML"],
   ] as const)
     await context.test(member, () => {
-      assert.throws(change, (error) => {
-        assert.ok(error instanceof Error);
-        assert.ok(error.message.includes(member), error.message);
-        return true;
-      });
-      assert.equal(document.documentElement?.outerHTML, written);
+      assertIsNotHeld(() => called(holder, member, ["d"]), [member]);
+      assert.equal(htmlOf(document), written);
     });
+});
+
+test("missing-parts: A change that is held", () => {
+  const document = parse("<p>a</p>");
+  const paragraph = firstIn(document, "p", Element);
+  paragraph.setAttribute("class", "b");
+  paragraph.remove();
+  assert.equal(document.querySelector("p"), null);
+});
+
+test("missing-parts: The state of a field", () => {
+  const document = parse('<input name="a"><input type="checkbox">');
+  const written = htmlOf(document);
+  const text = firstIn(document, "[name=a]", HTMLInputElement);
+  const checkbox = firstIn(document, "[type=checkbox]", HTMLInputElement);
+  text.value = "b";
+  checkbox.checked = true;
+  assert.equal(text.value, "b");
+  assert.equal(checkbox.checked, true);
+  assert.equal(htmlOf(document), written);
 });
 
 function setterOf(html: string, selector: string) {

@@ -47,6 +47,7 @@ export function everySibling() {
 }
 
 export const siblingsOfOneType = ((sibling, row, { page }) =>
+  page.kindOf(sibling) === page.kindOf(row) &&
   page.nameOf(sibling) === page.nameOf(row)) satisfies Siblings["areCounted"];
 
 export function isAtAPlace(isPlace: IsPlace, siblings: Siblings) {

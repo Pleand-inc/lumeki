@@ -34,9 +34,10 @@ export function formOf(page: Page, row: Row) {
 }
 
 export function selectAround(page: Page, row: Row) {
-  return elementsAround(page, row).find((around) =>
-    isTag(page, around, "select"),
-  );
+  let around = page.parentOf(row);
+  while (around !== undefined && !isTag(page, around, "select"))
+    around = page.parentOf(around);
+  return around;
 }
 
 export function formOfAnOption(page: Page, option: Row) {

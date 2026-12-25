@@ -1,3 +1,4 @@
+import { append, textMadeIn } from "lumeki/src/nodes/changes";
 import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { listOf } from "lumeki/src/nodes/lists";
 import { Node } from "lumeki/src/nodes/node";
@@ -43,6 +44,13 @@ export abstract class ParentNode extends Node {
 
   get lastElementChild() {
     return this[treeOf].elementOrNull(rowsOfTheElementsIn(this).at(-1));
+  }
+
+  append(...given: (Node | string)[]) {
+    append(
+      this,
+      given.map((each) => (Node.isNode(each) ? each : textMadeIn(this, each))),
+    );
   }
 
   querySelector(selector: string) {

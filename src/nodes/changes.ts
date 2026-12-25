@@ -1,0 +1,205 @@
+import { rowOf, treeOf } from "lumeki/src/nodes/keys";
+import { kindOfTheNamespace, nameOfAnAttribute } from "lumeki/src/nodes/names";
+import type { Node } from "lumeki/src/nodes/node";
+import { NotHeldError } from "lumeki/src/not-held-error";
+import type { Row } from "lumeki/src/numbers";
+import type { Page } from "lumeki/src/page";
+import { lowerCased, textOf } from "lumeki/src/words";
+
+const namesThatAreTaken = {
+  "an element":
+    /^(?:[A-Za-z][^\0\t\n\f\r />]*|[:_\u0080-\u{10ffff}][A-Za-z0-9\-.:_\u0080-\u{10ffff}]*)$/u,
+  "an attribute": /^[^\0\t\n\f\r />=]+$/u,
+  "a prefix": /^[^\0\t\n\f\r />]+$/u,
+};
+
+function refuseANameFor(part: keyof typeof namesThatAreTaken, name: string) {
+  if (!namesThatAreTaken[part].test(name))
+    throw new DOMException(
+      `${JSON.stringify(name)} is no name for ${part}`,
+      "InvalidCharacterError",
+    );
+}
+
+function prefixIn(name: string) {
+  const colon = name.indexOf(":");
+  if (colon === -1) {
+    refuseANameFor("an element", name);
+    return undefined;
+  }
+  const prefix = name.slice(0, colon);
+  refuseANameFor("a prefix", prefix);
+  refuseANameFor("an element", name.slice(colon + 1));
+  return prefix;
+}
+
+export function htmlElementMadeIn(document: Node, name: string) {
+  const inLowerCase = lowerCased(name);
+  refuseANameFor("an element", inLowerCase);
+  const tree = document[treeOf];
+  return tree.elementAt(tree.toChange().addElement("html", inLowerCase));
+}
+
+export function elementMadeIn(
+  document: Node,
+  namespace: string | null,
+  name: string,
+) {
+  const prefix = prefixIn(name);
+  const kind = kindOfTheNamespace(namespace);
+  if (kind === undefined)
+    throw new NotHeldError(`an element of the namespace ${String(namespace)}`);
+  if (prefix !== undefined)
+    throw new NotHeldError(`an element with the prefix ${prefix}`);
+  const tree = document[treeOf];
+  return tree.elementAt(tree.toChange().addElement(kind, name));
+}
+
+export function textMadeIn(node: Node, data: unknown) {
+  const tree = node[treeOf];
+  return tree.textAt(tree.toChange().addText(textOf(data)));
+}
+
+function refusedByTheHierarchy(message: string) {
+  return new DOMException(message, "HierarchyRequestError");
+}
+
+function refuseAnotherDocument(parent: Node, children: readonly Node[]) {
+  if (children.some((child) => child[treeOf] !== parent[treeOf]))
+    throw new NotHeldError("a node of one document in another document");
+}
+
+function isAroundOrTheSame(page: Page, around: Row, row: Row) {
+  let at = row;
+  while (at !== around) {
+    const above = page.parentOf(at) ?? page.templateOf(at);
+    if (above === undefined) return false;
+    at = above;
+  }
+  return true;
+}
+
+function refuseAParent(page: Page, parent: Row, child: Row) {
+  const kind = page.kindOf(parent);
+  if (!page.isElement(parent) && kind !== "document" && kind !== "fragment")
+    throw refusedByTheHierarchy(`a ${kind} takes no children`);
+  if (isAroundOrTheSame(page, child, parent))
+    throw refusedByTheHierarchy("a node cannot stand inside itself");
+}
+
+interface Insertion {
+  child: Row;
+  parent: Row;
+  next: Row | undefined;
+}
+
+function fitsIntoADocument(page: Page, { child, parent, next }: Insertion) {
+  const isADoctype = (row: Row) => page.kindOf(row) === "doctype";
+  const isAnElement = (row: Row) => page.isElement(row);
+  const siblings = page.childrenOf(parent);
+  const place = next === undefined ? siblings.length : siblings.indexOf(next);
+  if (isADoctype(child))
+    return (
+      !siblings.some(isADoctype) && !siblings.slice(0, place).some(isAnElement)
+    );
+  const given =
+    page.kindOf(child) === "fragment" ? page.childrenOf(child) : [child];
+  if (given.some((row) => page.kindOf(row) === "text")) return false;
+  const elements = given.filter(isAnElement).length;
+  return (
+    elements === 0 ||
+    (elements === 1 &&
+      !siblings.some(isAnElement) &&
+      !siblings.slice(place).some(isADoctype))
+  );
+}
+
+function refuseAChild(page: Page, insertion: Insertion) {
+  const kind = page.kindOf(insertion.child);
+  if (kind === "document")
+    throw refusedByTheHierarchy("a document stands inside no node");
+  if (page.kindOf(insertion.parent) === "document") {
+    if (!fitsIntoADocument(page, insertion))
+      throw refusedByTheHierarchy(
+        `a document takes no ${kind} at this place, beside what it holds`,
+      );
+  } else if (kind === "doctype")
+    throw refusedByTheHierarchy("a doctype stands in a document alone");
+}
+
+function refuseAnInsertion(child: Node, parent: Node, before: Node | null) {
+  refuseAnotherDocument(parent, [child]);
+  const { page } = parent[treeOf];
+  refuseAParent(page, parent[rowOf], child[rowOf]);
+  if (before !== null && before.parentNode !== parent)
+    throw new DOMException(
+      "the node to insert before is no child of this node",
+      "NotFoundError",
+    );
+  refuseAChild(page, {
+    child: child[rowOf],
+    parent: parent[rowOf],
+    next: before?.[rowOf],
+  });
+}
+
+export function insert(child: Node, parent: Node, before: Node | null) {
+  refuseAnInsertion(child, parent, before);
+  const page = parent[treeOf].toChange();
+  const row = child[rowOf];
+  const next = before === child ? page.nextOf(row) : before?.[rowOf];
+  const rows = page.kindOf(row) === "fragment" ? page.childrenOf(row) : [row];
+  for (const each of rows) page.putIn(each, { parent: parent[rowOf], next });
+}
+
+export function append(parent: Node, children: readonly Node[]) {
+  refuseAnotherDocument(parent, children);
+  if (children.length === 1) insert(children[0], parent, null);
+  if (children.length < 2) return;
+  const tree = parent[treeOf];
+  const fragment = tree.nodeAt(tree.toChange().addFragment());
+  for (const child of children) insert(child, fragment, null);
+  insert(fragment, parent, null);
+}
+
+export function takeOutOfItsParent(node: Node) {
+  if (node.parentNode === null) return;
+  const page = node[treeOf].toChange();
+  page.takeOut(node[rowOf]);
+}
+
+export function takeOut(child: Node, parent: Node) {
+  if (child.parentNode !== parent)
+    throw new DOMException(
+      "the node to remove is no child of this node",
+      "NotFoundError",
+    );
+  takeOutOfItsParent(child);
+}
+
+export function setTextInside(node: Node, text: unknown) {
+  const data = textOf(text ?? "");
+  const page = node[treeOf].toChange();
+  const parent = node[rowOf];
+  for (const child of page.childrenOf(parent)) page.takeOut(child);
+  if (data !== "") page.putIn(page.addText(data), { parent, next: undefined });
+}
+
+export function setCharacterData(node: Node, data: unknown) {
+  const page = node[treeOf].toChange();
+  page.setCharacterData(node[rowOf], textOf(data ?? ""));
+}
+
+export function setAttribute(element: Node, name: string, value: unknown) {
+  refuseANameFor("an attribute", name);
+  const page = element[treeOf].toChange();
+  page.setAttribute(element[rowOf], {
+    name: nameOfAnAttribute(element, name),
+    value: textOf(value),
+  });
+}
+
+export function removeAttribute(element: Node, name: string) {
+  const page = element[treeOf].toChange();
+  page.removeAttribute(element[rowOf], nameOfAnAttribute(element, name));
+}

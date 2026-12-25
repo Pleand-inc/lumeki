@@ -153,6 +153,14 @@ test("forms: The button of another form", () => {
     );
 });
 
+test("forms: A form that a test made", () => {
+  const document = parse("");
+  const form = document.createElement("form");
+  assert.deepEqual(entriesOf(new FormData(form)), []);
+  document.body.appendChild(form);
+  assert.deepEqual(entriesOf(new FormData(form)), []);
+});
+
 test("forms: What fetch takes", async () => {
   const empty = new FormData();
   assert.deepEqual(Array.from(empty), []);

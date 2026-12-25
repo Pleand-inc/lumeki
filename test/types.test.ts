@@ -93,6 +93,7 @@ const files = {
     imports,
     'export const field = parse("<input>").querySelector<HTMLInputElement>("input");',
     'export const fields = parse("<input>").querySelectorAll<HTMLInputElement>("input");',
+    'export const form = parse("<form>").body.closest<HTMLFormElement>("form");',
   ],
   "class-of-an-element.ts": [
     'import { HTMLInputElement, parse } from "lumeki";',
@@ -119,6 +120,50 @@ const files = {
     "select.selectedIndex = 0;",
     'input.name = "a";',
     'export const request = new Request("http://lumeki.test/", { method: "POST", body: new FormData(form, button) });',
+  ],
+  "changes-the-tree.ts": [
+    'import { type Comment, HTMLSelectElement, HTMLTemplateElement, parse, type Text } from "lumeki";',
+    'const document = parse("<p>a</p><template></template><select><option>a</option></select>");',
+    'const element = document.createElementNS("http://www.w3.org/2000/svg", "svg");',
+    'const text: Text = document.createTextNode("a");',
+    "const comment = {} as Comment;",
+    'const template = document.querySelector("template");',
+    'const select = document.querySelector("select");',
+    "if (!(template instanceof HTMLTemplateElement && select instanceof HTMLSelectElement)) throw new Error();",
+    "const { content } = template;",
+    "if (content === undefined) throw new Error();",
+    ...["element", "text", "comment", "content"].flatMap((node) =>
+      ["textContent", "nodeValue"].flatMap((member) =>
+        ['"a"', "null"].map(
+          (value) => `${node}.${member} = ${value};` as const,
+        ),
+      ),
+    ),
+    'element.setAttribute("a", "b");',
+    'element.removeAttribute("a");',
+    'const made = document.createElement("i");',
+    "element.appendChild(text);",
+    "element.insertBefore(made, text);",
+    "element.insertBefore(made, null);",
+    "element.removeChild(made);",
+    'element.append("a", made, text);',
+    'content.append("a", made);',
+    "document.append(comment);",
+    "document.body.appendChild(content);",
+    "for (const each of [made, text, comment]) each.remove();",
+    "select.remove(0);",
+    "select.remove();",
+    'element.className = "a";',
+  ],
+  "what-a-change-gives.ts": [
+    'import { parse } from "lumeki";',
+    'const document = parse("<p>a</p>");',
+    'export const ofAField = document.createElement("input").value;',
+    'export const ofAParagraph = document.createElement("p").value;',
+    'const element = document.createElement("p");',
+    'export const appended = document.body.appendChild(element).getAttribute("a");',
+    'export const inserted = document.body.insertBefore(element, null).getAttribute("a");',
+    'export const removed = document.body.removeChild(element).getAttribute("a");',
   ],
   "always-there.ts": [
     typesOfNodes,
@@ -230,9 +275,10 @@ test("missing-parts: A test that uses each member that is held", () => {
 
 test("missing-parts: A test that names a type for what it finds", () => {
   const reports = reportsOn("named-type.ts");
-  assert.equal(reports.length, 2);
+  assert.equal(reports.length, 3);
   assert.match(reports[0], /^\(2,.*Expected 0 type arguments, but got 1/u);
   assert.match(reports[1], /^\(3,.*Expected 0 type arguments, but got 1/u);
+  assert.match(reports[2], /^\(4,.*Expected 0 type arguments, but got 1/u);
 });
 
 test("missing-parts: A test that asks for the class of an element", () => {
@@ -248,6 +294,22 @@ test("missing-parts: A test that fills a form and sends it", () => {
       report.includes("Cannot assign to 'name'"),
     report,
   );
+  assert.deepEqual(others, []);
+});
+
+test("missing-parts: A test that changes the tree", () => {
+  const [report, ...others] = reportsOn("changes-the-tree.ts");
+  assert.ok(
+    report.startsWith(`(${String(files["changes-the-tree.ts"].length)},`) &&
+      report.includes("Cannot assign to 'className'"),
+    report,
+  );
+  assert.deepEqual(others, []);
+});
+
+test("missing-parts: What a call that changes the tree gives", () => {
+  const [report, ...others] = reportsOn("what-a-change-gives.ts");
+  assert.match(report, /^\(4,.*'value' does not exist on type/u);
   assert.deepEqual(others, []);
 });
 
