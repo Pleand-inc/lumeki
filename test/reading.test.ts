@@ -250,6 +250,21 @@ test("reading: A page without a title", () => {
   assert.equal(parse("<p>").title, "");
 });
 
+function namesOfThePartsOf(html: string) {
+  const { documentElement, head, body } = parse(html);
+  return [documentElement.localName, head.localName, body.localName];
+}
+
+test("reading: A page from an empty text", () => {
+  assert.deepEqual(namesOfThePartsOf(""), ["html", "head", "body"]);
+});
+
+test("reading: A page of frames", () => {
+  const html = "<frameset><frame></frameset>";
+  assert.deepEqual(namesOfThePartsOf(html), ["html", "head", "frameset"]);
+  assert.equal(parse(html).querySelector("body"), null);
+});
+
 test("reading: What is escaped and what is not", () => {
   const { ours, theirs } = readTwice(
     `<body><p title="&amp;&lt;&gt;&quot;'&nbsp;">&amp;&lt;&gt;"'&nbsp;</p><script>a<b&&c</script><style>a>b&c</style><!--a<b&--><img src=a><input disabled><noscript>&lt;</noscript><template><p>a</p></template>`,

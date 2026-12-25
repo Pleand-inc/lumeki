@@ -77,6 +77,11 @@ function linesThatRead(areHeld: ReturnType<typeof isHeldBy>) {
 
 const imports = `import { parse, type ${kinds.map(({ type }) => type).join(", type ")} } from "lumeki";`;
 
+const typesOfNodes =
+  'import type { Comment, Document, DocumentFragment, DocumentType, Element, ParentNode, Text } from "lumeki";';
+
+const kindsWithAText = ["Element", "DocumentFragment", "Text", "Comment"];
+
 const files = {
   "missing-member.ts": [
     imports,
@@ -114,6 +119,46 @@ const files = {
     "select.selectedIndex = 0;",
     'input.name = "a";',
     'export const request = new Request("http://lumeki.test/", { method: "POST", body: new FormData(form, button) });',
+  ],
+  "always-there.ts": [
+    typesOfNodes,
+    ...kindsWithAText.map(
+      (kind) =>
+        `export const textOf${kind} = ({} as ${kind}).textContent.length;` as const,
+    ),
+    ...[...kindsWithAText, "DocumentType"].map(
+      (kind) =>
+        `export const titleFor${kind} = ({} as ${kind}).ownerDocument.title;` as const,
+    ),
+    ...["documentElement", "head", "body"].map(
+      (part) =>
+        `export const ${part} = ({} as Document).${part}.localName;` as const,
+    ),
+  ],
+  "never-there.ts": [
+    typesOfNodes,
+    "export const textOfADocument: null = ({} as Document).textContent;",
+    "export const textOfADoctype: null = ({} as DocumentType).textContent;",
+    "export const documentOfADocument: null = ({} as Document).ownerDocument;",
+  ],
+  "unknown-kind.ts": [
+    'import { type ParentNode, parse } from "lumeki";',
+    'const child = parse("<p>a</p>").body.firstChild;',
+    "if (child === null) throw new Error();",
+    "export const textOfAChild = child.textContent.length;",
+    "export const titleForAChild = child.ownerDocument.title;",
+    "export const textOfAHolder = ({} as ParentNode).textContent.length;",
+    "export const titleForAHolder = ({} as ParentNode).ownerDocument.title;",
+  ],
+  "holder-of-elements.ts": [
+    typesOfNodes,
+    'function found(holder: ParentNode) { return [holder.children.length, holder.querySelector("p"), holder.querySelectorAll("p").length]; }',
+    "export const inEach = [found({} as Document), found({} as DocumentFragment), found({} as Element)];",
+    "export const inAText = found({} as Text);",
+  ],
+  "type-as-a-value.ts": [
+    'import { ParentNode, parse } from "lumeki";',
+    'export const isOne = parse("") instanceof ParentNode;',
   ],
 };
 
@@ -203,5 +248,37 @@ test("missing-parts: A test that fills a form and sends it", () => {
       report.includes("Cannot assign to 'name'"),
     report,
   );
+  assert.deepEqual(others, []);
+});
+
+test("missing-parts: A test that reads what is always there", () => {
+  assert.deepEqual(reportsOn("always-there.ts"), []);
+});
+
+test("missing-parts: A test that reads what is never there", () => {
+  assert.deepEqual(reportsOn("never-there.ts"), []);
+});
+
+test("missing-parts: A test that reads a node of an unknown kind", () => {
+  const reports = reportsOn("unknown-kind.ts");
+  assert.deepEqual(
+    reports.map((report) => report.slice(0, "(4,".length)),
+    ["(4,", "(5,", "(6,", "(7,"],
+  );
+  for (const report of reports) assert.match(report, /is possibly 'null'/u);
+});
+
+test("missing-parts: A function that takes what holds elements", () => {
+  const [report, ...others] = reportsOn("holder-of-elements.ts");
+  assert.match(
+    report,
+    /^\(4,.*'Text' is not assignable to parameter of type 'ParentNode'/u,
+  );
+  assert.deepEqual(others, []);
+});
+
+test("missing-parts: A test that uses the type as a value", () => {
+  const [report, ...others] = reportsOn("type-as-a-value.ts");
+  assert.match(report, /^\(2,.*'ParentNode' cannot be used as a value/u);
   assert.deepEqual(others, []);
 });

@@ -27,5 +27,6 @@ export type {
   NodeList,
 } from "lumeki/src/nodes/lists";
 export type { Node } from "lumeki/src/nodes/node";
+export type { ParentNode } from "lumeki/src/nodes/parent-node";
 export { NotHeldError } from "lumeki/src/not-held-error";
 export { parse } from "lumeki/src/parse";

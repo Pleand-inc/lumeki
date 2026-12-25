@@ -15,6 +15,5 @@ export interface Tree {
   elementAt: (row: Row) => Element;
   elementOrNull: (row: Row | undefined) => Element | null;
   doctypeOrNull: (row: Row | undefined) => DocumentType | null;
-  documentAround: (row: Row) => Document | null;
   contentOf: (template: Row) => DocumentFragment | undefined;
 }
