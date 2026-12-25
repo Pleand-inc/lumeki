@@ -7,6 +7,14 @@ export abstract class CharacterData extends Node {
     return this[treeOf].page.characterDataOf(this[rowOf]);
   }
 
+  get textContent() {
+    return this.data;
+  }
+
+  get ownerDocument() {
+    return this[treeOf].document;
+  }
+
   get previousElementSibling() {
     return elementBeside(this, "previousOf");
   }

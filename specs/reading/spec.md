@@ -64,7 +64,7 @@ A node SHALL give its parent, its children, its first and its last child and the
 
 ### Requirement: A document gives its parts
 
-`documentElement`, `head`, `body` and `doctype` SHALL give those parts, and `title` SHALL be the text of the first `title` outside of an `svg` with its white space collapsed, or the empty text.
+`documentElement`, `head`, `body` and `doctype` SHALL give those parts, and `title` SHALL be the text of the first `title` outside of an `svg` with its white space collapsed, or the empty text. Every page SHALL have a `documentElement` and a `head`, and a `body` or a `frameset`, whatever its text was, and `body` of a page of frames SHALL be its `frameset`.
 
 #### Scenario: The parts of a page
 
@@ -85,6 +85,16 @@ A node SHALL give its parent, its children, its first and its last child and the
 
 - **WHEN** a page without a title is read
 - **THEN** `document.title` is the empty text
+
+#### Scenario: A page from an empty text
+
+- **WHEN** the empty text is parsed
+- **THEN** `documentElement` is an `html`, `head` is a `head` and `body` is a `body`
+
+#### Scenario: A page of frames
+
+- **WHEN** a page whose `html` holds a `frameset` and no `body` is read
+- **THEN** `body` is that `frameset`, and `head` is a `head`
 
 ### Requirement: A node gives its HTML
 
