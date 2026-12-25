@@ -1439,7 +1439,7 @@
 {"sequence":1437,"chromium":[{},{"e.form":null},{},{"s.value":"3","s.selectedIndex":2,"o2.selected":false,"o3.selected":true},{"s.value":"2","s.selectedIndex":1,"o2.selected":true,"o3.selected":false},{},{"s.value":"","s.selectedIndex":-1,"o2.selected":false}]}
 {"sequence":1438,"chromium":[{},{},{"a.form":null},{},{},{}]}
 {"sequence":1439,"chromium":[{},{"s.value":"","s.selectedIndex":0,"o1.selected":true,"o2.selected":false},{"b.form":null},{"n1.value":"","n1.form":null}]}
-{"sequence":1440,"chromium":[{"r2.value":"l\nm"},{},{},{},{"r1.form":null},{"r2.value":"lm"},{"r1.checked":false,"r3.form":null},{}],"lumeki":[{"r2.value":"l\nm"},{},{},{},{"r1.form":null},{},{"r1.checked":false,"r3.form":null},{}],"reason":"A radio button with multiple and a line break in its attribute value becomes an email. Chromium takes the line break out of the value of an email with multiple. lumeki keeps it, as the HTML Standard says and as the scenario \"A value that is cleaned\" of the spec forms holds."}
+{"sequence":1440,"chromium":[{"r2.value":"l\nm"},{},{},{},{"r1.form":null},{"r2.value":"lm"},{"r1.checked":false,"r3.form":null},{}]}
 {"sequence":1441,"chromium":[{"h.checked":true},{"a.form":null},{},{"n1.value":"v","n1.checked":false,"n1.form":null},{"r1.checked":true,"r2.checked":false},{},{"s.value":"","s.selectedIndex":-1,"o2.selected":false},{},{"s.selectedIndex":0,"o1.selected":true}]}
 {"sequence":1442,"chromium":[{},{},{},{},{},{},{"s.form":null},{"m.value":"2"},{},{"m.value":"3"},{}]}
 {"sequence":1443,"chromium":[{},{"n1.value":"on","n1.checked":true,"n1.form":null},{},{"n1.value":"2026-12-25"},{}]}

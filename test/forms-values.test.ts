@@ -86,23 +86,67 @@ function valuesAfterSetting(html: string, values: string[]) {
   });
 }
 
+test("forms: A default value that changes before and after a value is set", () => {
+  const document = parse('<input value="a"><textarea>a</textarea>');
+  const field = firstIn(document, "input", HTMLInputElement);
+  const area = firstIn(document, "textarea", HTMLTextAreaElement);
+  const valuesNow = () =>
+    [field, area].map(({ value, defaultValue }) => [value, defaultValue]);
+  const changeTheDefault = (to: string) => {
+    field.setAttribute("value", to);
+    area.textContent = to;
+  };
+  changeTheDefault("b");
+  assert.deepEqual(valuesNow(), [
+    ["b", "b"],
+    ["b", "b"],
+  ]);
+  field.value = "x";
+  area.value = "x";
+  assert.deepEqual(valuesNow(), [
+    ["x", "b"],
+    ["x", "b"],
+  ]);
+  changeTheDefault("c");
+  assert.deepEqual(valuesNow(), [
+    ["x", "c"],
+    ["x", "c"],
+  ]);
+});
+
+function betweenWhiteSpace(text: string) {
+  return ` \t\f${text}\f\t ` as const;
+}
+
 test("forms: A value that is cleaned", () => {
-  for (const type of ["text", "search", "tel", "password"])
+  for (const html of [
+    "<input>",
+    '<input type="text">',
+    '<input type="search">',
+    '<input type="tel">',
+    '<input type="password">',
+  ])
     assert.deepEqual(
-      valuesAfterSetting(`<input type="${type}">`, ["a\nb", "a\r\nb"]),
+      valuesAfterSetting(html, ["a\nb", "a\r\nb"]),
       ["ab", "ab"],
-      type,
+      html,
     );
   assert.deepEqual(
-    valuesAfterSetting('<input type="url">', [" https://a.exa\nmple/ \t"]),
+    valuesAfterSetting('<input type="url">', [
+      betweenWhiteSpace("https://a.exa\nmple/"),
+    ]),
     ["https://a.example/"],
   );
-  assert.deepEqual(valuesAfterSetting('<input type="email">', [" a@\nb \f"]), [
-    "a@b",
-  ]);
   assert.deepEqual(
-    valuesAfterSetting('<input type="email" multiple>', [" a@b , c ", "a@\nb"]),
-    ["a@b,c", "a@\nb"],
+    valuesAfterSetting('<input type="email">', [betweenWhiteSpace("a@\nb")]),
+    ["a@b"],
+  );
+  assert.deepEqual(
+    valuesAfterSetting('<input type="email" multiple>', [
+      ["a@b", "c@d"].map(betweenWhiteSpace).join(","),
+      "a@\nb,c@\rd",
+    ]),
+    ["a@b,c@d", "a@b,c@d"],
   );
   assert.deepEqual(
     valuesAfterSetting('<input type="number">', ["abc", " 1", "1e3"]),
@@ -128,7 +172,7 @@ test("forms: A default value that is cleaned", () => {
       .map((type) => `<input type="${type}" value="a&#10;b">` as const)
       .join(
         "",
-      )}<input type="url" value=" a&#10;b "><input type="email" value=" a&#10;b "><input type="email" multiple value=" a@b , c@d ">` as const,
+      )}<input type="url" value=" a&#10;b "><input type="email" value=" a&#10;b "><input type="email" multiple value=" a@b , c@&#10;d ">` as const,
   );
   assert.deepEqual(
     fields.map((field) => field.value),
@@ -145,9 +189,15 @@ test("forms: A default value that is cleaned", () => {
       "a\nb",
       " a\nb ",
       " a\nb ",
-      " a@b , c@d ",
+      " a@b , c@\nd ",
     ],
   );
+  const area = firstIn(
+    parse("<textarea>a&#13;&#10;b&#13;c</textarea>"),
+    "textarea",
+    HTMLTextAreaElement,
+  );
+  assert.deepEqual([area.value, area.defaultValue], ["a\nb\nc", "a\r\nb\rc"]);
 });
 
 test("forms: An element inside a textarea", () => {
