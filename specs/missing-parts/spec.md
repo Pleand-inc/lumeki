@@ -36,7 +36,7 @@ A selector that a browser takes and lumeki does not hold SHALL throw an error th
 
 ### Requirement: A change that is not held throws
 
-Assigning to a member of a node, of its `dataset` or of a list, or calling a method that would change the document, SHALL throw an error that names the member and leave the document as it was, unless the spec `changing` holds that change. The state of a field that the spec `forms` lets a test set is no part of the document. A member of a field that a browser writes into an attribute is one.
+Assigning to a member of a node, of its `dataset` or of a list, or calling a method that would change the document, SHALL throw an error that names the member and leave the document as it was, unless the spec `changing` or the spec `forms` holds that change. The state of a field that the spec `forms` lets a test set is no part of the document. The count of the options of a `select` is one.
 
 #### Scenario: An assignment and a call
 
@@ -55,12 +55,17 @@ Assigning to a member of a node, of its `dataset` or of a list, or calling a met
 
 #### Scenario: A member of a field that stands in an attribute
 
-- **WHEN** a test sets `disabled`, `required`, `readOnly`, `multiple`, `type`, `name` and `defaultValue` of a text field, `defaultValue` of a hidden field, `defaultChecked` of a checkbox, `defaultSelected` and `value` of an option, `length` of the `options` of a `select`, and `method`, `enctype` and `noValidate` of a form
+- **WHEN** a test sets `disabled`, `required`, `readOnly`, `multiple`, `type`, `name` and `defaultValue` of a text field, `defaultValue` of a hidden field, `defaultChecked` of a checkbox, `defaultSelected` and `value` of an option, and `method`, `enctype` and `noValidate` of a form
+- **THEN** none throws, and the HTML of the page holds each attribute as the spec `forms` says
+
+#### Scenario: The count of the options of a select
+
+- **WHEN** a test sets `length` of a `select` and of the `options` of it
 - **THEN** each throws an error that names the member, and the HTML of the page is what it was
 
 ### Requirement: The types hold what is there
 
-The types of the package SHALL name the members that lumeki holds and no other member of the DOM, and SHALL let no test name another type for what a selector finds. They SHALL let a test set the members that the specs `forms` and `changing` let it set, and no other member. `createElement` SHALL give, for TypeScript, the class of the tag where the package exports one and an `Element` for each other name, and `appendChild`, `insertBefore` and `removeChild` SHALL give the type of the node that they were given. The class of each kind of element that holds a member of its own SHALL be an export of the package under the name that a browser gives it, an element of that kind SHALL be an instance of it, and what `instanceof` lets through SHALL have those members for TypeScript. The `FormData` of the package SHALL be for TypeScript a `FormData` of the runtime.
+The types of the package SHALL name the members that lumeki holds and no other member of the DOM, and SHALL let no test name another type for what a selector finds. They SHALL let a test set the members that the specs `forms` and `changing` let it set, and no other member, and for such a member they SHALL take no value for which the set throws a `TypeError`. `createElement` SHALL give, for TypeScript, the class of the tag where the package exports one and an `Element` for each other name, and `appendChild`, `insertBefore` and `removeChild` SHALL give the type of the node that they were given. The class of each kind of element that holds a member of its own SHALL be an export of the package under the name that a browser gives it, an element of that kind SHALL be an instance of it, and what `instanceof` lets through SHALL have those members for TypeScript. The `FormData` of the package SHALL be for TypeScript a `FormData` of the runtime.
 
 #### Scenario: A test that uses a missing member
 
@@ -84,8 +89,18 @@ The types of the package SHALL name the members that lumeki holds and no other m
 
 #### Scenario: A test that fills a form and sends it
 
-- **WHEN** TypeScript checks a file that, after `instanceof`, sets `value` of an `input`, of a `textarea` and of a `select`, `checked` of an `input`, `selected` of an option and `selectedIndex` of a `select`, sets `name` of that `input`, and gives `new FormData(form, button)` as the `body` of a `Request`
-- **THEN** it reports that `name` cannot be assigned, and nothing else
+- **WHEN** TypeScript checks a file that, after `instanceof`, sets `value` of an `input`, of a `textarea` and of a `select`, `checked` and `name` of that `input`, `selected` of an option and `selectedIndex` of a `select`, sets `form` of that `input`, and gives `new FormData(form, button)` as the `body` of a `Request`
+- **THEN** it reports that `form` cannot be assigned, and nothing else
+
+#### Scenario: A test that sets each member that is held
+
+- **WHEN** TypeScript checks a file that, after `instanceof`, sets each member that the spec `forms` lets a test set, on a `form`, an `input`, a `textarea`, a `select`, an option, an `optgroup`, a `button` and a `fieldset`, each to a value of its kind, calls `reset()` of the form, and sets `innerHTML` of the form
+- **THEN** it reports nothing
+
+#### Scenario: A test that sets a value of another kind
+
+- **WHEN** TypeScript checks a file that sets `size` of a `select` to the text `"5"`, `name` of an `input` to `5` and `disabled` of that `input` to `null`
+- **THEN** it reports each of the three sets, and nothing else
 
 #### Scenario: The class of each kind of element with members of its own
 
