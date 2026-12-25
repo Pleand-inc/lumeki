@@ -10,6 +10,10 @@ export function textOf(value: unknown) {
   return String(value);
 }
 
+export function textOfItsOwn(cutOutOfALargerText: string) {
+  return ` ${cutOutOfALargerText}`.slice(1);
+}
+
 export function wordsOf(text: string) {
   return text.split(whiteSpace).filter((word) => word !== "");
 }

@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { test } from "node:test";
 
 import { parse } from "lumeki";
-import { memoryOfTheParser } from "lumeki/src/parser";
 import { casesOfWholeDocuments } from "lumeki/test/cases-of-html5lib";
+import {
+  assertAFullParserFailsAndStartsAnew,
+  textAtWhichAFullParserFails,
+} from "lumeki/test/failures-of-the-parser";
 import { contentOf } from "lumeki/test/holders";
+import { assertRunsAndLoadsNothing } from "lumeki/test/runs-and-loads-nothing";
 import { treeAsHtml5libWritesIt } from "lumeki/test/tree-as-html5lib-writes-it";
 
 const casesThatTheParserFails = new Set([
@@ -75,36 +78,15 @@ test("parsing: A value that is no text", async (context) => {
 });
 
 test("parsing: A page that would run and load", async (context) => {
-  const asked = new Array<string | undefined>();
-  const server = createServer(({ url }, response) => {
-    asked.push(url);
-    response.end();
-  });
-  context.after(() => server.close());
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  const address = server.address();
-  assert.ok(address !== null && typeof address === "object");
-  const at = `http://127.0.0.1:${String(address.port)}` as const;
-  const written = (["log", "info", "warn", "error", "debug"] as const).map(
-    (name) => context.mock.method(console, name, () => undefined),
-  );
-
-  parse(`<style>p { color: }} @</style>
+  await assertRunsAndLoadsNothing(context, (at) => {
+    parse(`<style>p { color: }} @</style>
     <link rel="stylesheet" href="${at}/style.css">
     <script>globalThis.setByAScript = true</script>
     <script src="${at}/script.js"></script>
     <img src="${at}/picture.png" onerror="globalThis.setByAHandler = true">
     <img src="data:,x" onerror="globalThis.setByAHandler = true">
     <iframe src="${at}/frame"></iframe>`);
-  await new Promise((done) => setTimeout(done, 200));
-
-  assert.equal(Reflect.get(globalThis, "setByAScript"), undefined);
-  assert.equal(Reflect.get(globalThis, "setByAHandler"), undefined);
-  assert.deepEqual(asked, []);
-  assert.deepEqual(
-    written.map(({ mock }) => mock.callCount()),
-    [0, 0, 0, 0, 0],
-  );
+  });
 });
 
 test("parsing: A template that declares a shadow root", () => {
@@ -134,20 +116,9 @@ test("parsing: Line ends", () => {
   assert.equal(paragraph?.textContent, "a\nb\nc");
 });
 
-function makeTheMemoryOfTheParserFull() {
-  const bytesOfAPage = 65_536;
-  const mostPages = 65_536;
-  const memory = memoryOfTheParser();
-  memory.grow(mostPages - memory.buffer.byteLength / bytesOfAPage);
-}
-
 test("parsing: A page after a failure", () => {
   const before = parse("<p>before</p>");
-  makeTheMemoryOfTheParserFull();
-  assert.throws(() => parse(`<p>${"a".repeat(4_000_000)}</p>`), {
-    name: "Error",
-    message: /the parser of lumeki failed/u,
-  });
+  assertAFullParserFailsAndStartsAnew(() => parse(textAtWhichAFullParserFails));
   assert.equal(parse("<p>after</p>").querySelector("p")?.textContent, "after");
   assert.equal(before.querySelector("p")?.textContent, "before");
 });

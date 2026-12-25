@@ -1,6 +1,7 @@
 import {
   removeAttribute,
   setAttribute,
+  setHtmlInside,
   takeOutOfItsParent,
 } from "lumeki/src/nodes/changes";
 import { datasetOf } from "lumeki/src/nodes/dataset";
@@ -131,6 +132,10 @@ export class Element extends ParentWhoseTextIsSet {
     return new Serializer(this[treeOf].page, "of the page").htmlInside(
       this[rowOf],
     );
+  }
+
+  set innerHTML(html: string) {
+    setHtmlInside(this, html);
   }
 
   get outerHTML() {

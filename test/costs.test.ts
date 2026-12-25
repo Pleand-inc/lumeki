@@ -44,9 +44,9 @@ test("parsing: Pages that are dropped", (context) => {
   const [dropped, held] = costsInOneProcess("lumeki", ["dropped", "held"]);
   assert.equal(dropped.answer, 12_002);
   context.diagnostic(
-    `${String(dropped.costs.bytes)} stay, and a page takes ${String(held.costs.bytes)}`,
+    `${String(dropped.costs.bytesSinceTheStart)} stay, and a page takes ${String(held.costs.bytes)}`,
   );
-  assert.ok(dropped.costs.bytes < 2 * held.costs.bytes);
+  assert.ok(dropped.costs.bytesSinceTheStart < 2 * held.costs.bytes);
 });
 
 test("changing: A page of 11,000 nodes that nothing changes", (context) => {
@@ -94,6 +94,73 @@ test("changing: A node that is made and put nowhere", (context) => {
   const { milliseconds, bytes } = measured.medians;
   assert.ok(milliseconds.ours < milliseconds.theirs / 2);
   assert.ok(bytes.ours < bytes.theirs / 2);
+});
+
+test("changing: One set of 1,000 nodes", (context) => {
+  const [measured] = fiveRunsBesideJsdom(["withOneSetOfTheBody"]);
+  report(context, measured);
+  assertAnswersAsJsdom(measured);
+  const { milliseconds, bytes } = measured.medians;
+  assert.ok(milliseconds.ours < milliseconds.theirs / 2);
+  assert.ok(bytes.ours < bytes.theirs / 4);
+});
+
+test("changing: One set of 11,000 nodes", (context) => {
+  const [measured] = fiveRunsBesideJsdom(["withOneSetOf11000Nodes"]);
+  report(context, measured);
+  assertAnswersAsJsdom(measured);
+  const { milliseconds, bytes } = measured.medians;
+  assert.ok(milliseconds.ours < milliseconds.theirs / 2);
+  assert.ok(bytes.ours < bytes.theirs / 4);
+});
+
+test("changing: A set as the first change of a page of 11,000 nodes", (context) => {
+  const [measured] = fiveRunsBesideJsdom(["largeWithASetAsItsFirstChange"]);
+  report(context, measured);
+  assertAnswersAsJsdom(measured);
+  assert.equal(measured.ours[0].answer, 11_028);
+  const { milliseconds, bytes } = measured.medians;
+  assert.ok(milliseconds.ours < milliseconds.theirs / 2);
+  assert.ok(bytes.ours < bytes.theirs / 2);
+});
+
+test("changing: Sets in turn", (context) => {
+  const [measured] = fiveRunsBesideJsdom(["withSetsInTurn"]);
+  report(context, measured);
+  assertAnswersAsJsdom(measured);
+  assert.deepEqual(
+    measured.ours[0].answer,
+    Array.from({ length: 300 }, (_, turn) => `Item ${String(turn)}`),
+  );
+  const { milliseconds, bytes } = measured.medians;
+  assert.ok(milliseconds.ours < milliseconds.theirs);
+  assert.ok(bytes.ours < bytes.theirs / 10);
+});
+
+test("changing: One node held of each set", (context) => {
+  const [{ answer, costs }] = costsInOneProcess("lumeki", [
+    "withOneNodeHeldOfEachSet",
+  ]);
+  assert.ok(Array.isArray(answer));
+  assert.equal(answer.length, 20);
+  context.diagnostic(`${String(costs.bytes)} bytes are held`);
+  assert.ok(costs.bytes < 1_000_000);
+});
+
+test("changing: Sets on a page of 11,000 nodes", (context) => {
+  const [measured] = fiveRunsBesideJsdom(["largeWithSetsOfOneItem"]);
+  report(context, measured);
+  assertAnswersAsJsdom(measured);
+  const { milliseconds } = measured.medians;
+  assert.ok(milliseconds.ours < milliseconds.theirs);
+});
+
+test("changing: A set as the first change of a small page", (context) => {
+  const [measured] = fiveRunsBesideJsdom(["withASetAsItsFirstChange"]);
+  report(context, measured);
+  assertAnswersAsJsdom(measured);
+  const { milliseconds } = measured.medians;
+  assert.ok(milliseconds.ours < milliseconds.theirs);
 });
 
 function answerThatLeavesLittle(context: TestContext, page: Asked) {

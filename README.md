@@ -31,7 +31,7 @@ if (form instanceof HTMLFormElement && mail instanceof HTMLInputElement) {
 
 - The document is the one that a browser with scripting turned off builds.
 - A part of the DOM that lumeki does not hold throws an error that names it, so no test passes because something is missing.
-- A test makes nodes with `createElement`, `createElementNS` and `createTextNode`, puts them in and takes them out with `append`, `appendChild`, `insertBefore`, `removeChild` and `remove`, and sets `textContent`, `nodeValue` and attributes. Another change, such as setting `innerHTML` or `className`, throws an error that names it.
+- A test makes nodes with `createElement`, `createElementNS` and `createTextNode`, puts them in and takes them out with `append`, `appendChild`, `insertBefore`, `removeChild` and `remove`, and sets `innerHTML`, `textContent`, `nodeValue` and attributes. Another change, such as setting `outerHTML` or `className`, throws an error that names it.
 - The value of a field, a checked box and a selected option are set beside the document. The validity of a field and the `FormData` of a form answer from them, and no event is fired.
 
 The package runs in Node.js 26 or later and needs no other package. Its types name the `FormData` of the runtime, so a TypeScript project names the library `dom` or `webworker`, or has the types of Node.js. Only what `lumeki` exports is promised: an import of a module under `lumeki/src/` may stop working in any version.

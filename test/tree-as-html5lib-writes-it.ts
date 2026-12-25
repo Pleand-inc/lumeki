@@ -1,5 +1,5 @@
 import {
-  type Document,
+  type DocumentType,
   type Element,
   HTMLTemplateElement,
   type Node,
@@ -43,9 +43,11 @@ function isElement(node: Node): node is Element {
   return node.nodeType === node.ELEMENT_NODE;
 }
 
-function lineOfTheDoctype({ doctype }: Document) {
-  if (doctype === null) return "";
-  const { name, publicId, systemId } = doctype;
+function isDoctype(node: Node): node is DocumentType {
+  return node.nodeType === node.DOCUMENT_TYPE_NODE;
+}
+
+function lineOfTheDoctype({ name, publicId, systemId }: DocumentType) {
   const ids =
     publicId === "" && systemId === ""
       ? ""
@@ -61,12 +63,11 @@ function childrenIn(node: Node) {
     : [{ child: content, isOfATemplate: true }];
 }
 
-export function treeAsHtml5libWritesIt(document: Document) {
+export function treeAsHtml5libWritesIt(root: Node) {
   const lines = new Array<string>();
   const write = (node: Node, indent: string) => {
     for (const { child, isOfATemplate } of childrenIn(node)) {
-      if (child.nodeType === child.DOCUMENT_TYPE_NODE)
-        lines.push(`| ${lineOfTheDoctype(document)}`);
+      if (isDoctype(child)) lines.push(`| ${lineOfTheDoctype(child)}`);
       else if (isOfATemplate) lines.push(`| ${indent}content`);
       else
         lines.push(
@@ -75,6 +76,6 @@ export function treeAsHtml5libWritesIt(document: Document) {
       write(child, `${indent}  `);
     }
   };
-  write(document, "");
+  write(root, "");
   return lines.join("\n");
 }

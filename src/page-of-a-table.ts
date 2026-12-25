@@ -6,6 +6,7 @@ import {
   type Row,
 } from "lumeki/src/numbers";
 import { attributesIn, kinds, Page } from "lumeki/src/page";
+import { textOfItsOwn } from "lumeki/src/words";
 
 const heading = {
   rows: 0,
@@ -90,7 +91,7 @@ export class PageOfATable extends Page {
     if (known !== undefined) return known;
     const start = this.#numbers[this.#placeOfThePlaces + id * 2];
     const length = this.#numbers[this.#placeOfThePlaces + id * 2 + 1];
-    const text = this.#text.slice(start, start + length);
+    const text = textOfItsOwn(this.#text.slice(start, start + length));
     this.#texts[id] = text;
     return text;
   }

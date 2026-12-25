@@ -97,7 +97,7 @@ test("missing-parts: An assignment and a call", async (context) => {
   assert.ok(firstChild);
   const written = htmlOf(document);
   for (const [member, change] of [
-    ...["className", "id", "innerHTML", "outerHTML"].map(
+    ...["className", "id", "outerHTML"].map(
       (each) => [each, () => Reflect.set(paragraph, each, "d")] as const,
     ),
     ["dataset.state", () => Reflect.set(dataset, "state", "d")] as const,
@@ -126,6 +126,8 @@ test("missing-parts: A change that is held", () => {
   const document = parse("<p>a</p>");
   const paragraph = firstIn(document, "p", Element);
   paragraph.setAttribute("class", "b");
+  paragraph.innerHTML = "<i>c</i>";
+  assert.equal(document.body.innerHTML, '<p class="b"><i>c</i></p>');
   paragraph.remove();
   assert.equal(document.querySelector("p"), null);
 });

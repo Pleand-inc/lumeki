@@ -4,20 +4,28 @@ import { join } from "node:path";
 import { z } from "zod";
 
 const parsedAndHeld = {
-  areHeld: true,
+  held: "the document",
   isParsingCounted: true,
+  isChangedBefore: false,
   work: "read",
 } as const;
 
+const small = { ...parsedAndHeld, items: 4, times: 40 } as const;
+
 const large = { ...parsedAndHeld, items: 3664, times: 4 } as const;
 
-const empty = { areHeld: true, isParsingCounted: false, items: 0 } as const;
+const empty = {
+  held: "the document",
+  isParsingCounted: false,
+  isChangedBefore: false,
+  items: 0,
+} as const;
 
 export const pages = {
-  small: { ...parsedAndHeld, items: 4, times: 40 },
+  small,
   large,
   held: { ...parsedAndHeld, items: 3998, times: 2 },
-  dropped: { ...parsedAndHeld, items: 3998, times: 100, areHeld: false },
+  dropped: { ...parsedAndHeld, items: 3998, times: 100, held: "nothing" },
   changedOnce: { ...large, work: "appendAndRead" },
   withANodePutNowhere: { ...large, work: "makeAndRead" },
   withALoadOfChanges: { ...empty, times: 4, work: "makeALoadOfChanges" },
@@ -32,6 +40,44 @@ export const pages = {
     ...empty,
     times: 1,
     work: "putFormsInAndTakeOut",
+  },
+  withOneSetOfTheBody: {
+    ...small,
+    isParsingCounted: false,
+    isChangedBefore: true,
+    work: "setTheBody",
+  },
+  withOneSetOf11000Nodes: {
+    ...small,
+    times: 4,
+    isParsingCounted: false,
+    isChangedBefore: true,
+    work: "setTheBodyToALargeList",
+  },
+  largeWithASetAsItsFirstChange: { ...large, work: "setAnItemAndRead" },
+  withSetsInTurn: {
+    ...small,
+    times: 4,
+    isParsingCounted: false,
+    work: "setTheListAndReadInTurn",
+  },
+  withOneNodeHeldOfEachSet: {
+    ...empty,
+    held: "the answer",
+    times: 1,
+    work: "setAndHoldOneNodeInTurn",
+  },
+  largeWithSetsOfOneItem: {
+    ...large,
+    times: 1,
+    isParsingCounted: false,
+    isChangedBefore: true,
+    work: "setAnItemInTurn",
+  },
+  withASetAsItsFirstChange: {
+    ...small,
+    isParsingCounted: false,
+    work: "setTheList",
   },
 } as const;
 
@@ -48,7 +94,11 @@ const finiteNumber = z.unknown().transform(Number).refine(Number.isFinite);
 const measured = z.object({
   answer: z.unknown(),
   body: z.string(),
-  costs: z.object({ milliseconds: finiteNumber, bytes: finiteNumber }),
+  costs: z.object({
+    milliseconds: finiteNumber,
+    bytes: finiteNumber,
+    bytesSinceTheStart: finiteNumber,
+  }),
 });
 
 export type Measured = z.input<typeof measured>;

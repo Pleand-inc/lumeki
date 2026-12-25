@@ -1,9 +1,15 @@
+import { isTag, rootOf } from "lumeki/src/forms/kinds";
+import { linkedNodesOf } from "lumeki/src/linked-node";
 import { rowOf, treeOf } from "lumeki/src/nodes/keys";
+import { isKindOfAnElement } from "lumeki/src/nodes/members";
 import { kindOfTheNamespace, nameOfAnAttribute } from "lumeki/src/nodes/names";
 import type { Node } from "lumeki/src/nodes/node";
 import { NotHeldError } from "lumeki/src/not-held-error";
 import type { Row } from "lumeki/src/numbers";
 import type { Page } from "lumeki/src/page";
+import { PageOfATable } from "lumeki/src/page-of-a-table";
+import type { PageOfLinkedNodes } from "lumeki/src/page-of-linked-nodes";
+import { numbersInside, type Place } from "lumeki/src/parser";
 import { lowerCased, textOf } from "lumeki/src/words";
 
 const namesThatAreTaken = {
@@ -177,12 +183,66 @@ export function takeOut(child: Node, parent: Node) {
   takeOutOfItsParent(child);
 }
 
+function replaceTheChildren(
+  page: PageOfLinkedNodes,
+  parent: Row,
+  children: readonly Row[],
+) {
+  for (const child of page.childrenOf(parent)) page.takeOut(child);
+  for (const child of children) page.putIn(child, { parent, next: undefined });
+}
+
 export function setTextInside(node: Node, text: unknown) {
   const data = textOf(text ?? "");
   const page = node[treeOf].toChange();
-  const parent = node[rowOf];
-  for (const child of page.childrenOf(parent)) page.takeOut(child);
-  if (data !== "") page.putIn(page.addText(data), { parent, next: undefined });
+  replaceTheChildren(
+    page,
+    node[rowOf],
+    data === "" ? [] : [page.addText(data)],
+  );
+}
+
+function isInTheContentOfATemplate(page: Page, row: Row) {
+  return page.templateOf(rootOf(page, row)) !== undefined;
+}
+
+function isAnAnnotationInHtml(page: Page, element: Row) {
+  const encoding = lowerCased(page.attributeOf(element, "encoding") ?? "");
+  return (
+    page.kindOf(element) === "mathml" &&
+    page.nameOf(element) === "annotation-xml" &&
+    (encoding === "text/html" || encoding === "application/xhtml+xml")
+  );
+}
+
+function contextOf(page: Page, element: Row) {
+  if (isAnAnnotationInHtml(page, element))
+    return { kind: "svg", name: "foreignObject" } as const;
+  const kind = page.kindOf(element);
+  if (!isKindOfAnElement(kind))
+    throw new TypeError(`an element was wanted, and this is a ${kind}`);
+  return { kind, name: page.nameOf(element) };
+}
+
+function placeInside(page: Page, element: Row) {
+  return {
+    ...contextOf(page, element),
+    isInQuirksMode:
+      page.isInQuirksMode && !isInTheContentOfATemplate(page, element),
+    isInAForm: page
+      .elementsFrom(element)
+      .some((row) => isTag(page, row, "form")),
+  } satisfies Place;
+}
+
+export function setHtmlInside(element: Node, html: unknown) {
+  const text = html === null ? "" : textOf(html);
+  const place = placeInside(element[treeOf].page, element[rowOf]);
+  const table = new PageOfATable(numbersInside(place, text));
+  const page = element[treeOf].toChange();
+  const parent = page.contentOf(element[rowOf]) ?? element[rowOf];
+  const fragment = linkedNodesOf(table)(table.document);
+  replaceTheChildren(page, parent, page.childrenOf(fragment));
 }
 
 export function setCharacterData(node: Node, data: unknown) {

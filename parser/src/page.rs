@@ -1,7 +1,7 @@
 use std::num::TryFromIntError;
 
-use ego_tree::NodeRef;
 use ego_tree::iter::Edge;
+use ego_tree::{NodeId, NodeRef};
 use html5ever::tree_builder::QuirksMode;
 use html5ever::{QualName, ns};
 use scraper::node::Element;
@@ -18,6 +18,8 @@ const COMMENT: u32 = 5;
 const ELEMENT_OF_HTML: u32 = 6;
 const ELEMENT_OF_SVG: u32 = 7;
 const ELEMENT_OF_MATHML: u32 = 8;
+
+const FIRST: u32 = 1;
 
 #[derive(Default)]
 struct Row {
@@ -44,7 +46,7 @@ struct Open {
 }
 
 struct Root {
-    node: ego_tree::NodeId,
+    node: NodeId,
     template: u32,
 }
 
@@ -174,9 +176,9 @@ impl Page {
         Ok(contents_of_templates)
     }
 
-    fn add_trees(&mut self, html: &Html) -> Result<(), TryFromIntError> {
+    fn add_trees(&mut self, html: &Html, first: NodeId) -> Result<(), TryFromIntError> {
         let mut roots = vec![Root {
-            node: html.tree.root().id(),
+            node: first,
             template: 0,
         }];
         while let Some(root) = roots.pop() {
@@ -217,12 +219,23 @@ impl Page {
     }
 }
 
-pub fn numbers_of(html: &Html) -> Result<Vec<u32>, TryFromIntError> {
+fn page_from(html: &Html, first: NodeId) -> Result<Page, TryFromIntError> {
     let mut page = Page::default();
     page.rows.push(Row {
         kind: NOTHING,
         ..Row::default()
     });
-    page.add_trees(html)?;
-    page.numbers(u32::from(html.quirks_mode == QuirksMode::Quirks))
+    page.add_trees(html, first)?;
+    Ok(page)
+}
+
+pub fn numbers_of(html: &Html) -> Result<Vec<u32>, TryFromIntError> {
+    page_from(html, html.tree.root().id())?
+        .numbers(u32::from(html.quirks_mode == QuirksMode::Quirks))
+}
+
+pub fn numbers_of_a_fragment(html: &Html) -> Result<Vec<u32>, TryFromIntError> {
+    let mut page = page_from(html, html.root_element().id())?;
+    page.change(FIRST, |root| root.kind = FRAGMENT)?;
+    page.numbers(0)
 }
