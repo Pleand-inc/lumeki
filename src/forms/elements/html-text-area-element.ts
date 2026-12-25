@@ -7,7 +7,11 @@ import {
 import { HTMLElement } from "lumeki/src/forms/elements/html-element";
 import { formAround } from "lumeki/src/forms/elements/html-form-element";
 import { textFor } from "lumeki/src/forms/elements/kinds-of-values";
-import { setValueOfATextArea, valueOfATextArea } from "lumeki/src/forms/values";
+import {
+  setValueOfATextArea,
+  textsOfATextArea,
+  valueOfATextArea,
+} from "lumeki/src/forms/values";
 import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 
 export class HTMLTextAreaElement extends HTMLElement {
@@ -24,7 +28,7 @@ export class HTMLTextAreaElement extends HTMLElement {
   }
 
   get defaultValue() {
-    return this[treeOf].page.textInside(this[rowOf]);
+    return textsOfATextArea(this[treeOf].page, this[rowOf]);
   }
 
   get form() {

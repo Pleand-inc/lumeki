@@ -108,7 +108,7 @@ test("changing: A radio button that is put in before a checked one", () => {
   const there = firstIn(ours, "input", HTMLInputElement);
   const made = asACheckedRadioButton(ours.createElement("input"));
   there.parentNode?.insertBefore(made, there);
-  assert.deepEqual([made.checked, there.checked], [false, true]);
+  assert.deepEqual([made.checked, there.checked], [true, false]);
   assert.deepEqual(
     inputsOf(htmlOf(ours)).map(({ checked }) => checked),
     [false, true],

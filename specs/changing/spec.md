@@ -144,7 +144,7 @@ Setting `textContent` of an element or of a fragment SHALL take out each of its 
 
 ### Requirement: Reading follows the tree as it stands
 
-After a change, the relations of the nodes, `textContent`, `innerHTML` and `outerHTML`, the attributes, what a selector finds, `getElementById`, `getElementsByTagName`, `getElementsByClassName` and `title` of the document SHALL be those that jsdom gives for the same tree, in the order of the tree as it stands. A field SHALL have the form that the spec `forms` gives it for the tree and the attributes as they stand, and a form the fields that it owns so, also a form that a test made. A field that stands in no document SHALL have the form around it, whatever its attribute `form` says. The state of a field SHALL be what the spec `forms` gives for the tree and the attributes as they stand, with what a test set on the field kept: where a browser keeps a state of its own through a change, such as which radio of a group is checked, lumeki reads it anew. What the spec `forms` says of several fields together is not kept through a change of the tree or of an attribute: that at most one radio button of a group is checked, that at most one option of a `select` without `multiple` is selected, and that a `select` of one line has one selected. The names and the places under which a form itself refuses or gives its fields are those of the moment at which a test first reached the form, and do not follow a later change. `contains` and `compareDocumentPosition` SHALL go by where the nodes stand now. For two nodes that share no root, `compareDocumentPosition` SHALL say that they are disconnected and give the same order each time it is asked. `documentElement`, `head` and `body` SHALL be the part that the tree holds as it stands, which is for `head` the first child of the `html` that is a `head` of HTML and for `body` the first that is a `body` or a `frameset` of HTML, and each SHALL throw an error that names the part that was asked for while the tree holds none.
+After a change, the relations of the nodes, `textContent`, `innerHTML` and `outerHTML`, the attributes, what a selector finds, `getElementById`, `getElementsByTagName`, `getElementsByClassName` and `title` of the document SHALL be those that jsdom gives for the same tree, in the order of the tree as it stands. A field SHALL have the form that the spec `forms` gives it for the tree and the attributes as they stand, and a form the fields that it owns so, also a form that a test made. A field that stands in no document SHALL have the form around it, whatever its attribute `form` says. The state of a field SHALL go through a change as the spec `forms` says of a value, of a choice and of an option: what the field had before the change stays, but where a requirement of that spec names the change. The names and the places under which a form itself refuses or gives its fields are those of the moment at which a test first reached the form, and do not follow a later change. `contains` and `compareDocumentPosition` SHALL go by where the nodes stand now. For two nodes that share no root, `compareDocumentPosition` SHALL say that they are disconnected and give the same order each time it is asked. `documentElement`, `head` and `body` SHALL be the part that the tree holds as it stands, which is for `head` the first child of the `html` that is a `head` of HTML and for `body` the first that is a `body` or a `frameset` of HTML, and each SHALL throw an error that names the part that was asked for while the tree holds none.
 
 #### Scenario: A page after many changes
 
@@ -174,7 +174,7 @@ After a change, the relations of the nodes, `textContent`, `innerHTML` and `oute
 #### Scenario: A radio button that is put in before a checked one
 
 - **WHEN** a test makes a radio button with the attribute `checked` and the name of a group, and inserts it before a radio button of that group that has `checked`
-- **THEN** `checked` of the one that stood there is true and that of the new one false, as on a page that `parse` gave for the same tree, where jsdom gives the opposite
+- **THEN** `checked` of the new one is true and that of the one that stood there false, as in a browser, where a page that `parse` gave for the same tree has the one that stood there checked
 
 #### Scenario: A part of the document that was taken out
 
@@ -230,6 +230,11 @@ After a change, the relations of the nodes, `textContent`, `innerHTML` and `oute
 
 - **WHEN** a test sets the attribute `value` of a text field and of a text field whose `value` it set before, sets the attribute `checked` of a checkbox and `selected` of the second option of a `select`, and appends a text to a `textarea`
 - **THEN** `value` of the first field is the attribute and that of the second what the test set, `checked` is true, `selectedIndex` is 1, and `value` of the `textarea` ends with the text, as on a page that `parse` gave for the same tree
+
+#### Scenario: The fields of a page after many changes
+
+- **WHEN** each of 6,000 sequences of up to 12 changes, chosen at random for three seeds among those that this spec holds and the sets of `value`, `checked`, `selected` and `selectedIndex` and the clicks of the spec `forms`, is made to a page of fields with lumeki
+- **THEN** after each change `value` and `checked` of each `input`, `value` of each `textarea`, `value` and `selectedIndex` of each `select`, `selected` of each option and `form` of each field are those that a Chromium gave for the same sequence, which a file of the tests holds, but in the sequences that the file names with the reason for which lumeki answers otherwise
 
 ### Requirement: What a test holds stays what it was
 

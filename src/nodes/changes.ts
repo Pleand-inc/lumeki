@@ -1,4 +1,9 @@
-import { isTag, rootOf } from "lumeki/src/forms/kinds";
+import { holdTheFieldsOf } from "lumeki/src/forms/fields-of-a-table";
+import {
+  isTag,
+  refuseToLeaveATypeThatIsNotHeld,
+  rootOf,
+} from "lumeki/src/forms/kinds";
 import { linkedNodesOf } from "lumeki/src/linked-node";
 import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { isKindOfAnElement } from "lumeki/src/nodes/members";
@@ -171,7 +176,7 @@ export function append(parent: Node, children: readonly Node[]) {
 export function takeOutOfItsParent(node: Node) {
   if (node.parentNode === null) return;
   const page = node[treeOf].toChange();
-  page.takeOut(node[rowOf]);
+  page.takeOut([node[rowOf]]);
 }
 
 export function takeOut(child: Node, parent: Node) {
@@ -188,7 +193,7 @@ function replaceTheChildren(
   parent: Row,
   children: readonly Row[],
 ) {
-  for (const child of page.childrenOf(parent)) page.takeOut(child);
+  page.takeOut(page.childrenOf(parent));
   for (const child of children) page.putIn(child, { parent, next: undefined });
 }
 
@@ -241,7 +246,9 @@ export function setHtmlInside(element: Node, html: unknown) {
   const table = new PageOfATable(numbersInside(place, text));
   const page = element[treeOf].toChange();
   const parent = page.contentOf(element[rowOf]) ?? element[rowOf];
-  const fragment = linkedNodesOf(table)(table.document);
+  const linkedNodeOf = linkedNodesOf(table);
+  holdTheFieldsOf(table, linkedNodeOf, page.fields);
+  const fragment = linkedNodeOf(table.document);
   replaceTheChildren(page, parent, page.childrenOf(fragment));
 }
 
@@ -250,16 +257,24 @@ export function setCharacterData(node: Node, data: unknown) {
   page.setCharacterData(node[rowOf], textOf(data ?? ""));
 }
 
+function refuseAnotherType(element: Node, type: string | undefined) {
+  refuseToLeaveATypeThatIsNotHeld(element[treeOf].page, element[rowOf], type);
+}
+
 export function setAttribute(element: Node, name: string, value: unknown) {
   refuseANameFor("an attribute", name);
-  const page = element[treeOf].toChange();
-  page.setAttribute(element[rowOf], {
+  const attribute = {
     name: nameOfAnAttribute(element, name),
     value: textOf(value),
-  });
+  };
+  if (attribute.name === "type") refuseAnotherType(element, attribute.value);
+  const page = element[treeOf].toChange();
+  page.setAttribute(element[rowOf], attribute);
 }
 
 export function removeAttribute(element: Node, name: string) {
+  const written = nameOfAnAttribute(element, name);
+  if (written === "type") refuseAnotherType(element, undefined);
   const page = element[treeOf].toChange();
-  page.removeAttribute(element[rowOf], nameOfAnAttribute(element, name));
+  page.removeAttribute(element[rowOf], written);
 }

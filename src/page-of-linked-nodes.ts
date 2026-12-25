@@ -1,4 +1,9 @@
-import type { StateOfTheFields } from "lumeki/src/forms/state";
+import type { StateOfTheNodes } from "lumeki/src/forms/state";
+import {
+  changeAnAttribute,
+  moveTheParts,
+  startTheStateOf,
+} from "lumeki/src/forms/steps-of-a-change";
 import { joinTheContent, LinkedNode, linkedIn } from "lumeki/src/linked-node";
 import type { KindOfAnElement } from "lumeki/src/nodes/members";
 import type { Row } from "lumeki/src/numbers";
@@ -42,7 +47,7 @@ interface PlaceOfANode {
 
 export class PageOfLinkedNodes extends Page {
   readonly document: LinkedNode;
-  readonly fields: StateOfTheFields;
+  readonly fields: StateOfTheNodes;
   readonly isInQuirksMode: boolean;
   readonly #attributesWithoutTheirNamespace = new WeakMap<
     LinkedNode,
@@ -51,7 +56,7 @@ export class PageOfLinkedNodes extends Page {
 
   constructor(
     document: LinkedNode,
-    fields: StateOfTheFields,
+    fields: StateOfTheNodes,
     isInQuirksMode: boolean,
   ) {
     super();
@@ -64,6 +69,7 @@ export class PageOfLinkedNodes extends Page {
     const element = new LinkedNode(kind, name);
     if (kind === "html" && name === "template")
       joinTheContent(element, this.addFragment());
+    startTheStateOf(this, element);
     return element;
   }
 
@@ -76,22 +82,33 @@ export class PageOfLinkedNodes extends Page {
   }
 
   putIn(row: Row, { parent, next }: PlaceOfANode) {
-    linkedIn(row).putInto(
-      linkedIn(parent),
-      next === undefined ? undefined : linkedIn(next),
-    );
+    this.takeOut([row]);
+    moveTheParts(this, [row], () => {
+      linkedIn(row).putInto(
+        linkedIn(parent),
+        next === undefined ? undefined : linkedIn(next),
+      );
+    });
   }
 
-  takeOut(row: Row) {
-    linkedIn(row).takeOut();
+  takeOut(rows: readonly Row[]) {
+    const parts = rows.filter((row) => this.parentOf(row) !== undefined);
+    moveTheParts(this, parts, () => {
+      for (const part of parts) linkedIn(part).takeOut();
+    });
   }
 
   setCharacterData(row: Row, data: string) {
     linkedIn(row).text = data;
   }
 
-  setAttribute(element: Row, { name, value }: Attribute) {
-    const node = linkedIn(element);
+  setAttribute(element: Row, attribute: Attribute) {
+    changeAnAttribute(this, { element, name: attribute.name }, () => {
+      this.#writeTheAttribute(linkedIn(element), attribute);
+    });
+  }
+
+  #writeTheAttribute(node: LinkedNode, { name, value }: Attribute) {
     node.words ??= [];
     const at = placeOfAnAttribute(node.words, name);
     if (at === -1) {
@@ -119,7 +136,10 @@ export class PageOfLinkedNodes extends Page {
   removeAttribute(element: Row, name: string) {
     const words = linkedIn(element).words ?? [];
     const at = placeOfAnAttribute(words, name);
-    if (at !== -1) words.splice(at, 2);
+    if (at === -1) return;
+    changeAnAttribute(this, { element, name }, () => {
+      words.splice(at, 2);
+    });
   }
 
   kindOf(row: Row) {
