@@ -61,7 +61,7 @@ Non-goals:
 - The kind and the name of the context, whether its document is in quirks mode, and whether a `form` stands around the context or is it. The Standard reads a fragment by these, and each changes a tree: `<tr>` in a `table` and in a `div`, `<p>a<table>` on a page in quirks mode, a `<form>` inside a `form`.
 - The content of a `template` belongs to a document of its own in the Standard, which is never in quirks mode. lumeki holds no such document, so the change passes no quirks for what stands in the content of a `template`. The `template` itself belongs to its page, and is read with the mode of the page. A Chromium 160 reads the `template` itself without quirks; the Standard is followed, because the spec promises its tree.
 - An element that a test took out of the content of a `template` is read as an element of the page. A browser goes on reading it without quirks, because the element keeps the document of the content. lumeki would need to remember where a node came from for a page in quirks mode alone.
-- A `form` in the text of a set into a `template` is dropped as in another place: one `form` stays of two that are nested, and none where the `template` stands in a `form`. `parse` keeps both for the same text inside a `template`, because the `template` is then among the open elements, which it is not in a fragment. This is a reading of the Standard, and a Chromium 160 and jsdom 31 give the same.
+- A `form` in the text of a set into a `template` is dropped as in another place: one `form` stays of two that are nested, and none where the `template` stands in a `form`. `parse` keeps both for the same text inside a `template`. The Standard keeps each in a set too: it ignores a `form` only while "the parser is not parsing template contents", and a parser is parsing them also when "the parser's fragment context element is a template element". The parser, a Chromium 160 and jsdom 31 look at the open elements alone, among which the `template` is not in a fragment. The tree of the parser is kept, as the spec `parsing` does where the parser differs, and the requirement names the difference. Rejected: passing no `form` for a `template`, which would mend one of the two cases and leave the set unlike both the Standard and a browser.
 - An `annotation-xml` of MathML whose `encoding` is `text/html` or `application/xhtml+xml` holds HTML. The tree of `scraper` does not tell the parser so. The change passes such a context as the `foreignObject` of SVG, which the parser reads in the same way: both are a place of HTML inside foreign content, and the Standard reads a fragment in both as in a body.
 - The attributes of the context are not passed. No other attribute of a context changes what the Standard reads.
 
@@ -136,9 +136,13 @@ One run searched the 6 requirements and 25 scenarios of the two delta specs. It 
 
 A second run searched "The text of a set is read as a part of a page", "The value of a set is made a text before the element changes" and "Setting the HTML inside costs less than it costs with jsdom", whose sentences a review of the built code changed. It returned 26 clauses, 3 of them shown in part, and 1 behavior.
 
+A third run searched "The text of a set is read as a part of a page", whose last sentence was changed to name the forms of a text that is set into a `template`. It returned 11 clauses, each of them shown, and 1 behavior, and beside them two sentences that disagreed.
+
 Ended: 2026-12-25T04:49:08Z
 
 Ended: 2026-12-25T05:35:37Z
+
+Ended: 2026-12-25T05:45:33Z
 
 Cut:
 
@@ -160,6 +164,8 @@ Added:
 | Second run: a held node keeps nothing of the text, shown for an id alone | | "One node held of each set" holds a text, a comment and an element with an attribute and a text |
 | Second run: what a set as the first change pays was shown for a small page alone | "Parsing a page of 11,000 nodes, setting `innerHTML` of one of its elements as the first change of the page, and reading each of its nodes SHALL stay within what the requirement … bounds for a page that is changed once" | "A set as the first change of a page of 11,000 nodes", measured at 0.27 of the CPU time and 0.12 of the memory |
 | Second run: a set of many more than 1,000 nodes takes more CPU time than with jsdom, against the proposal | "and to one of 11,000 nodes" | "One set of 11,000 nodes", measured at 0.20 and 0.17 |
+| Third run: a set whose text holds a tag of the name of the element puts the attributes of that tag on the element, as `parse` does with a second `body` | "The set SHALL leave the attributes of the element as they were, also where the text holds a tag of the name of the element". The Standard puts them on a root of its own, which it drops | "A text that holds the tag of the element" |
+| Third run: "reads the text as an element of HTML does" made a comment of a `<![CDATA[` in an `annotation-xml` that holds HTML, where the Standard makes a text | "SHALL read the tags of the text as an element of HTML does, and a `<![CDATA[` in it as the text that an element of MathML makes of it" | "An annotation-xml that holds HTML" sets a `<![CDATA[` too |
 
 Asked:
 

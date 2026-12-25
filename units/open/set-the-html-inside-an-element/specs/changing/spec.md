@@ -2,7 +2,7 @@
 
 ### Requirement: The text of a set is read as a part of a page
 
-The nodes that setting `innerHTML` of an element gives SHALL be those that the HTML Standard gives when it reads the text as a fragment with that element as the context, for a browser with scripting turned off. The context SHALL count with its kind and its name, with whether its document is in quirks mode, and with whether a `form` of HTML stands around it at any depth or is it. An element that stands in the content of a `template` SHALL be read without quirks on every page, because the Standard gives that content a document of its own, and the `template` itself as another element of its page. An element that was taken out of the content of a `template` SHALL be read as an element of the page, where a browser goes on reading it without quirks. An `annotation-xml` of MathML whose attribute `encoding` is `text/html` or `application/xhtml+xml`, in any case of letters, SHALL read the text as an element of HTML does. The nodes SHALL differ from those of the Standard only where the spec `parsing` says that `parse` does.
+The nodes that setting `innerHTML` of an element gives SHALL be those that the HTML Standard gives when it reads the text as a fragment with that element as the context, for a browser with scripting turned off. The context SHALL count with its kind and its name, with whether its document is in quirks mode, and with whether a `form` of HTML stands around it at any depth or is it. An element that stands in the content of a `template` SHALL be read without quirks on every page, because the Standard gives that content a document of its own, and the `template` itself as another element of its page. An element that was taken out of the content of a `template` SHALL be read as an element of the page, where a browser goes on reading it without quirks. An `annotation-xml` of MathML whose attribute `encoding` is `text/html` or `application/xhtml+xml`, in any case of letters, SHALL read the tags of the text as an element of HTML does, and a `<![CDATA[` in it as the text that an element of MathML makes of it. The nodes SHALL differ from those of the Standard only where the parser that the spec `parsing` names does. That is what that spec says of `parse`, and a `form` in a text that is set into a `template`: the parser keeps one of two that are nested and none where a `form` stands around the `template`, as a browser does, where the Standard keeps each.
 
 #### Scenario: The fragments of html5lib-tests
 
@@ -21,8 +21,8 @@ The nodes that setting `innerHTML` of an element gives SHALL be those that the H
 
 #### Scenario: An annotation-xml that holds HTML
 
-- **WHEN** a test sets `innerHTML` to `<x>a</x>` of an `annotation-xml` of MathML whose `encoding` is `Text/HTML`, of one whose `encoding` is `APPLICATION/XHTML+XML`, of one that has no `encoding`, and of an `mrow` of MathML and an `annotation-xml` of SVG whose `encoding` is `text/html`
-- **THEN** the first and the second hold an element `x` of HTML, the third and the `mrow` an element `x` of MathML, and the `annotation-xml` of SVG an element `x` of SVG
+- **WHEN** a test sets `innerHTML` to `<x>a</x><![CDATA[b]]>` of an `annotation-xml` of MathML whose `encoding` is `Text/HTML`, of one whose `encoding` is `APPLICATION/XHTML+XML`, of one that has no `encoding`, and of an `mrow` of MathML and an `annotation-xml` of SVG whose `encoding` is `text/html`
+- **THEN** the first and the second hold an element `x` of HTML, the third and the `mrow` an element `x` of MathML, and the `annotation-xml` of SVG an element `x` of SVG, each followed by the text `b`
 
 #### Scenario: A form around the context
 
@@ -61,7 +61,7 @@ The nodes that setting `innerHTML` of an element gives SHALL be those that the H
 
 ### Requirement: A set puts the nodes in place of what the element held
 
-Setting `innerHTML` of an element SHALL take out each child of the element and put the nodes of the text in their place, in their order. Of a `template` it SHALL do so with the content, and leave the children of the `template` itself as they are. A node that was a child SHALL have no parent after it, and SHALL stay the same object with its own children, its attributes and, where it is a `template`, its content, as the requirement "What a test holds stays what it was" says of a node that is taken out. A field among the new nodes SHALL have the state that the spec `forms` gives a field of a new page.
+Setting `innerHTML` of an element SHALL take out each child of the element and put the nodes of the text in their place, in their order. Of a `template` it SHALL do so with the content, and leave the children of the `template` itself as they are. A node that was a child SHALL have no parent after it, and SHALL stay the same object with its own children, its attributes and, where it is a `template`, its content, as the requirement "What a test holds stays what it was" says of a node that is taken out. The set SHALL leave the attributes of the element as they were, also where the text holds a tag of the name of the element. A field among the new nodes SHALL have the state that the spec `forms` gives a field of a new page.
 
 #### Scenario: The children of before and the new ones
 
@@ -87,6 +87,11 @@ Setting `innerHTML` of an element SHALL take out each child of the element and p
 
 - **WHEN** a test sets `innerHTML` of the `html` of a page to `<title>t</title><p>a`
 - **THEN** the `html` holds a new `head` with the title and a new `body` with the paragraph, `document.head` and `document.body` give those two, and `document.title` is `t`
+
+#### Scenario: A text that holds the tag of the element
+
+- **WHEN** a test sets `innerHTML` of a `body` with a title to `<body class="b" id="c">a`, and then `innerHTML` of the `html` of that page to `<html lang="ko"><body class="b">a`
+- **THEN** after the first the body holds the text `a` and has its title and no other attribute, and after the second the `html` has no attribute and holds a `head` and a `body` with the class `b` and the text `a`
 
 #### Scenario: Fields of the new content and of the old
 

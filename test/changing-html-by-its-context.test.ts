@@ -104,11 +104,12 @@ test("changing: An annotation-xml that holds HTML", () => {
   );
   assert.deepEqual(
     allIn(document, "annotation-xml, mrow", Element).map((element) =>
-      linesAfterASet(element, "<x>a</x>"),
+      linesAfterASet(element, "<x>a</x><![CDATA[b]]>"),
     ),
     ["<x>", "<x>", "<math x>", "<math x>", "<svg x>"].map((line) => [
       line,
       '  "a"',
+      '"b"',
     ]),
   );
 });

@@ -111,6 +111,18 @@ test("changing: The html of a page", () => {
   assert.equal(document.title, "t");
 });
 
+test("changing: A text that holds the tag of the element", () => {
+  const document = parse('<body title="t"><p>old');
+  const { documentElement, body } = document;
+  body.innerHTML = '<body class="b" id="c">a';
+  assert.equal(body.outerHTML, '<body title="t">a</body>');
+  documentElement.innerHTML = '<html lang="ko"><body class="b">a';
+  assert.equal(
+    documentElement.outerHTML,
+    '<html><head></head><body class="b">a</body></html>',
+  );
+});
+
 test("changing: Fields of the new content and of the old", () => {
   const document = parse('<form><input value="old"></form>');
   const form = firstIn(document, "form", HTMLFormElement);

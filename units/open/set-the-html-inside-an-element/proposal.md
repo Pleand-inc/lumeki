@@ -18,6 +18,7 @@ What this does not do:
 - It does not set `outerHTML`, and holds no `insertAdjacentHTML`, `DOMParser` or `createContextualFragment`. Each still throws or is missing as today, and is added when a test needs it.
 - It does not read a `select` or a `noscript` as jsdom does. jsdom drops most tags inside a `select` and reads a `noscript` as plain text. lumeki keeps the tags and reads the `noscript` as elements, as `parse` does today and as a browser without scripting does.
 - It does not mend what the parser reads wrongly inside a text: HTML inside `annotation-xml` of MathML and a `selectedcontent`, which the spec `parsing` names.
+- It does not keep each `form` of a text that is set into a `template`, where the HTML Standard does. It keeps one of two that are nested, and none where a `form` stands around the `template`, as the parser and a browser do.
 - It does not remember that an element came out of the content of a `template`. On a page in quirks mode, a set into such an element after it was taken out is read with quirks, where a browser reads it without.
 - It changes nothing of what the spec `changing` leaves to a later unit: a form object that a test reached before the set keeps the names of its fields of that moment, and what holds of several fields together is not kept through the set.
 - The first change of a large page still costs the turning of the page into nodes, once. Finding an element of a page of 11,000 nodes and setting 30 nodes into it, as the first change of that page, took 2.4 times the CPU time of jsdom.
