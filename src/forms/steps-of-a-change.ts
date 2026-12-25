@@ -4,6 +4,7 @@ import {
   followTheAttributeChecked,
 } from "lumeki/src/forms/choices";
 import { has, isTag, typeNamed } from "lumeki/src/forms/kinds";
+import { linesIn } from "lumeki/src/forms/numbers-of-lines";
 import {
   bringIntoTheirSelects,
   chooseAnew,
@@ -11,7 +12,6 @@ import {
   keepTheFirstSelected,
   letTheSelectOfChooseAnew,
   optionsBeforeAChange,
-  sizeIn,
 } from "lumeki/src/forms/options";
 import {
   followTheAttributeMultiple,
@@ -94,7 +94,7 @@ const stepsOfTheAttributes = new Map([
       [
         "size",
         (page, { element, before }) => {
-          if (sizeIn(page.attributeOf(element, "size")) !== sizeIn(before))
+          if (linesIn(page.attributeOf(element, "size")) !== linesIn(before))
             chooseAnew(page, element);
         },
       ],

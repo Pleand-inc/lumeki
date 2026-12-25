@@ -12,7 +12,6 @@ import {
 } from "lumeki";
 import {
   allIn,
-  assertChangesNoDocument,
   assertIsNotHeld,
   firstIn,
   formOf,
@@ -210,6 +209,80 @@ test("forms: A value of another kind", () => {
   assert.deepEqual([select.value, select.selectedIndex], ["b", 1]);
 });
 
+test("forms: Null for a choice, an option and a place", () => {
+  const document = parse(
+    '<input type="checkbox" checked><select><option>a</option><option selected>b</option></select>',
+  );
+  const written = htmlOf(document);
+  const box = firstIn(document, "input", HTMLInputElement);
+  const select = firstIn(document, "select", HTMLSelectElement);
+  const [, second] = select.options;
+  for (const [holder, member, name] of [
+    [box, "checked", "checked of <input>"],
+    [second, "selected", "selected of <option>"],
+    [select, "selectedIndex", "selectedIndex of <select>"],
+  ] as const)
+    assertRefusesTheKind(() => Reflect.set(holder, member, null), name);
+  assert.deepEqual(
+    [box.checked, second.selected, select.selectedIndex],
+    [true, true, 1],
+  );
+  assert.equal(htmlOf(document), written);
+});
+
+const membersThatWriteTheirKind = [
+  {
+    refused: [null, 5],
+    members: {
+      "input[name=text]": ["name", "type", "defaultValue"],
+      textarea: ["defaultValue"],
+      "input[type=hidden]": ["value"],
+      button: ["value"],
+      option: ["value", "text"],
+      form: ["method", "enctype"],
+    },
+  },
+  {
+    refused: ["yes", null],
+    members: {
+      "input[name=text]": ["disabled", "required", "readOnly", "multiple"],
+      "input[type=checkbox]": ["defaultChecked"],
+      option: ["defaultSelected"],
+      form: ["noValidate"],
+    },
+  },
+  {
+    refused: ["5", null],
+    members: { textarea: ["rows"], select: ["size"] },
+  },
+];
+
+test("forms: A member that writes, given a value of another kind", () => {
+  const document = parse(
+    '<form method="post"><input name="text" type="search" value="a"><textarea rows="3">a</textarea><input type="hidden" value="a"><button value="a"></button><input type="checkbox" checked><select size="1"><option>a</option><option selected>b</option></select></form>',
+  );
+  const written = htmlOf(document);
+  for (const { refused, members } of membersThatWriteTheirKind)
+    for (const [selector, names] of Object.entries(members)) {
+      const element = document.querySelector(selector);
+      assert.ok(element, selector);
+      for (const name of names)
+        for (const value of refused)
+          assertRefusesTheKind(
+            () => Reflect.set(element, name, value),
+            `${name} of <${element.localName}>`,
+          );
+    }
+  assert.equal(htmlOf(document), written);
+  const text = firstIn(document, "input[name=text]", HTMLInputElement);
+  const box = firstIn(document, "input[type=checkbox]", HTMLInputElement);
+  const select = firstIn(document, "select", HTMLSelectElement);
+  assert.deepEqual(
+    [text.value, text.type, box.checked, select.selectedIndex],
+    ["a", "search", true, 1],
+  );
+});
+
 function answersOfEachType(attribute: string) {
   const document = parse(
     `${[...typesWithoutATextOfTheirOwn, "file"]
@@ -250,23 +323,18 @@ test("forms: With the attribute and without it", () => {
 });
 
 test("forms: Setting it", () => {
-  const document = parse(
-    `${typesWithoutATextOfTheirOwn
-      .map((type) => `<input type="${type}" value="a">` as const)
-      .join("")}<button value="a"></button>` as const,
-  );
-  const written = htmlOf(document);
-  const fields = allIn(document, "input", HTMLInputElement);
-  assert.equal(fields.length, typesWithoutATextOfTheirOwn.length);
-  for (const field of fields) {
-    assertChangesNoDocument(() => {
-      field.value = "b";
-    }, "value");
-    assert.equal(field.value, "a");
+  for (const type of typesWithoutATextOfTheirOwn) {
+    const field = inputOf(`<input type="${type}">`);
+    for (const text of ["a", ""]) {
+      field.value = text;
+      assert.deepEqual(
+        [field.getAttribute("value"), field.value, field.defaultValue],
+        [text, text, text],
+        type,
+      );
+      assert.equal(field.checked, false, type);
+    }
   }
-  const button = firstIn(document, "button", HTMLButtonElement);
-  assertChangesNoDocument(() => Reflect.set(button, "value", "b"), "value");
-  assert.equal(htmlOf(document), written);
 });
 
 test("forms: Setting the value of a field of files", () => {

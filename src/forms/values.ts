@@ -11,7 +11,6 @@ import {
   isADate,
   isAFloatingPointNumber,
 } from "lumeki/src/forms/numbers-and-dates";
-import { refusedChange } from "lumeki/src/nodes/refused-change";
 import type { Row } from "lumeki/src/numbers";
 import type { Page } from "lumeki/src/page";
 import type { PageOfLinkedNodes } from "lumeki/src/page-of-linked-nodes";
@@ -77,13 +76,11 @@ export function valueOfAnInput(page: Page, row: Row) {
 
 export function setValueOfAnInput(page: Page, row: Row, text: string) {
   refuseATypeThatIsNotHeld(page, row, "value of");
-  const way = wayOfTheValue(page, row);
-  if (way === "a text")
+  if (wayOfTheValue(page, row) === "a text")
     page.fields.values.set(row, {
       state: cleaned(page, row, text),
       isWritten: true,
     });
-  else if (way !== "files") throw refusedChange("value of <input>");
   else if (text !== "")
     throw new DOMException(
       "the value of a field of files is set to the empty text alone",

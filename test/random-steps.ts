@@ -1,10 +1,23 @@
 import { parse } from "lumeki";
 import { typesWithoutATextOfTheirOwn } from "lumeki/test/fields";
-import { PageOfFields, type Step } from "lumeki/test/steps-on-a-page-of-fields";
+import {
+  type MemberThatIsSet,
+  PageOfFields,
+  type Step,
+} from "lumeki/test/steps-on-a-page-of-fields";
 
-const seeds = [1, 2, 3] as const;
+const kindsOfSequences = {
+  changes: { seeds: [1, 2, 3], sequencesOfASeed: 2000, shareOfMembers: 0 },
+  "changes and members that write": {
+    seeds: [4, 5, 6],
+    sequencesOfASeed: 1000,
+    shareOfMembers: 0.45,
+  },
+} as const;
 
-const sequencesOfASeed = 2000;
+export type KindOfSequences = keyof typeof kindsOfSequences;
+
+const shareOfResets = 0.25;
 
 const mostSteps = 12;
 
@@ -70,6 +83,55 @@ const attributesOfATag = new Map<string, ValuesOfAttributes>([
   ["div", [["id", ["f", "g", "h"]]]],
 ]);
 
+type ValuesOfMembers = readonly (readonly [
+  MemberThatIsSet,
+  readonly unknown[],
+])[];
+
+const eitherWay = [true, false];
+
+const membersThatWrite = new Map<string, ValuesOfMembers>([
+  [
+    "input",
+    [
+      ["name", ["r", "q", "a", ""]],
+      [
+        "type",
+        ["text", "email", "number", "hidden", "checkbox", "radio", "date"],
+      ],
+      ["defaultValue", texts],
+      ["defaultChecked", eitherWay],
+      ["disabled", eitherWay],
+      ["multiple", eitherWay],
+    ],
+  ],
+  [
+    "select",
+    [
+      ["name", ["s", "q"]],
+      ["disabled", eitherWay],
+      ["multiple", eitherWay],
+      ["size", [0, 1, 3, -1]],
+    ],
+  ],
+  [
+    "textarea",
+    [
+      ["name", ["t", "q"]],
+      ["disabled", eitherWay],
+    ],
+  ],
+  [
+    "option",
+    [
+      ["defaultSelected", eitherWay],
+      ["disabled", eitherWay],
+      ["value", ["1", "2", "3"]],
+      ["text", texts],
+    ],
+  ],
+]);
+
 const tagsThatAreMade = [
   "input",
   "input",
@@ -110,7 +172,9 @@ const tagsAroundAnotherTag = ["form", "div", "fieldset"];
 
 const tagsWithATextOfTheirOwn = ["textarea", "option"];
 
-function chancesFrom(seed: (typeof seeds)[number]) {
+type Seed = (typeof kindsOfSequences)[KindOfSequences]["seeds"][number];
+
+function chancesFrom(seed: Seed) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -125,11 +189,13 @@ type Chances = ReturnType<typeof chancesFrom>;
 class PageWithRandomSteps {
   readonly html: string;
   readonly #chance: Chances;
+  readonly #shareOfMembers: ReturnType<Chances>;
   readonly #page;
   #made = 0;
 
-  constructor(chance: Chances) {
+  constructor(chance: Chances, shareOfMembers: ReturnType<Chances>) {
     this.#chance = chance;
+    this.#shareOfMembers = shareOfMembers;
     this.html = this.#oneOf(pages);
     this.#page = new PageOfFields(parse(this.html));
   }
@@ -256,7 +322,25 @@ class PageWithRandomSteps {
       : ({ does: "removeAttribute", key, name } satisfies Step);
   }
 
+  #stepOfAMemberThatWrites() {
+    const forms = this.#keysOf(["form"]);
+    if (forms.length > 0 && this.#isBelow(shareOfResets))
+      return { does: "reset", key: this.#oneOf(forms) } satisfies Step;
+    const key = this.#oneOf(this.#keysOf(Array.from(membersThatWrite.keys())));
+    const [member, values] = this.#oneOf(
+      membersThatWrite.get(this.#page.nodeAt(key).localName) ?? [],
+    );
+    return {
+      does: "set",
+      key,
+      member,
+      to: this.#oneOf(values),
+    } satisfies Step;
+  }
+
   #anyStep() {
+    if (this.#shareOfMembers > 0 && this.#isBelow(this.#shareOfMembers))
+      return this.#stepOfAMemberThatWrites();
     const key = this.#oneOf(
       Array.from(this.#page.nodes.keys()).filter((each) => each !== "body"),
     );
@@ -305,11 +389,12 @@ class PageWithRandomSteps {
   }
 }
 
-export function randomSequences() {
+export function randomSequences(kind: KindOfSequences = "changes") {
+  const { seeds, sequencesOfASeed, shareOfMembers } = kindsOfSequences[kind];
   return seeds.flatMap((seed) => {
     const chance = chancesFrom(seed);
     return Array.from({ length: sequencesOfASeed }, () => {
-      const page = new PageWithRandomSteps(chance);
+      const page = new PageWithRandomSteps(chance, shareOfMembers);
       return { html: page.html, steps: page.steps() };
     });
   });

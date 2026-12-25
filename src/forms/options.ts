@@ -1,10 +1,9 @@
 import { isADisabledOption } from "lumeki/src/forms/disabled";
 import { has, isTag } from "lumeki/src/forms/kinds";
+import { linesIn } from "lumeki/src/forms/numbers-of-lines";
 import type { Row } from "lumeki/src/numbers";
 import type { Page } from "lumeki/src/page";
 import { wordsOf } from "lumeki/src/words";
-
-const sizeOfASelect = /^[\t\n\f\r ]*\+?(\d+)/u;
 
 const tagsThatKeepAnOptionFromASelect = ["option", "datalist", "hr"];
 
@@ -65,12 +64,8 @@ export function valueOfAnOption(page: Page, option: Row) {
   return page.attributeOf(option, "value") ?? textOfAnOption(page, option);
 }
 
-export function sizeIn(written: string | undefined) {
-  return Number(sizeOfASelect.exec(written ?? "")?.[1] ?? 0);
-}
-
 function hasOneLine(page: Page, select: Row) {
-  return sizeIn(page.attributeOf(select, "size")) <= 1;
+  return linesIn(page.attributeOf(select, "size")) <= 1;
 }
 
 function firstThatIsNotDisabled(page: Page, options: Row[]) {
