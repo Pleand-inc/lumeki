@@ -6,14 +6,19 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { devNull, tmpdir } from "node:os";
 import { delimiter, join, relative } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 
 const root = join(import.meta.dirname, "..");
 const folder = mkdtempSync(join(tmpdir(), "lumeki-release-"));
+
+after(() => {
+  rmSync(folder, { recursive: true });
+});
 
 const environmentOfGit = {
   ...process.env,

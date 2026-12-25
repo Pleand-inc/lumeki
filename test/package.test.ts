@@ -7,11 +7,12 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 
 import { folderOfCargo } from "lumeki/scripts/folder-of-cargo";
 import { z } from "zod";
@@ -19,6 +20,10 @@ import { z } from "zod";
 const root = join(import.meta.dirname, "..");
 const outside = mkdtempSync(join(tmpdir(), "lumeki-package-"));
 const project = join(outside, "project");
+
+after(() => {
+  rmSync(outside, { recursive: true });
+});
 
 function run(command: string, given: string[], folder: string) {
   const { error, status, stderr, stdout } = spawnSync(command, given, {
