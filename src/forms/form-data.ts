@@ -35,7 +35,7 @@ export class FormData extends globalThis.FormData {
     super();
     if (form === undefined) return;
     if (!isAForm(form))
-      throw new TypeError("a FormData is made of a form that parse gave");
+      throw new TypeError("a FormData is made of a form of lumeki");
     for (const { name, value } of entriesOf(
       form[treeOf].page,
       form[rowOf],

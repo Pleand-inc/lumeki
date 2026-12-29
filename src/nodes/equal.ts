@@ -1,4 +1,4 @@
-import { numberIn, type Row } from "lumeki/src/numbers";
+import type { Row } from "lumeki/src/numbers";
 import type { Page } from "lumeki/src/page";
 
 export interface Spot {
@@ -53,9 +53,11 @@ function sayTheSame({ one, other }: Pair) {
   );
 }
 
-function distanceToTheParent({ page, row }: Spot) {
-  const parent = page.parentOf(row);
-  return parent === undefined ? 0 : numberIn(row) - numberIn(parent);
+function haveTheSameNumberOfChildren({ one, other }: Pair) {
+  return (
+    one.page.childrenOf(one.row).length ===
+    other.page.childrenOf(other.row).length
+  );
 }
 
 function spotsFrom({ page, row }: Spot) {
@@ -91,10 +93,7 @@ export function areEqual(first: Pair) {
   for (const tree of trees) {
     const pairs = pairsFrom(tree);
     const holds = pairs?.every(
-      (pair, place) =>
-        sayTheSame(pair) &&
-        (place === 0 ||
-          distanceToTheParent(pair.one) === distanceToTheParent(pair.other)),
+      (pair) => sayTheSame(pair) && haveTheSameNumberOfChildren(pair),
     );
     if (pairs === undefined || holds !== true) return false;
     trees.push(...pairs.flatMap(contentsOfTemplates));

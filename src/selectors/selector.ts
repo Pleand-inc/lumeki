@@ -64,7 +64,14 @@ const states = new Map<string, Test>([
   [
     "empty",
     (row, { page }) =>
-      page.childrenOf(row).every((child) => page.kindOf(child) === "comment"),
+      page
+        .childrenOf(row)
+        .every(
+          (child) =>
+            page.kindOf(child) === "comment" ||
+            (page.kindOf(child) === "text" &&
+              page.characterDataOf(child) === ""),
+        ),
   ],
   ["first-child", isFirst],
   ["last-child", isLast],

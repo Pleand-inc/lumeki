@@ -1,5 +1,3 @@
 export function refusedChange(member: string) {
-  return new TypeError(
-    `lumeki changes no document, and ${member} would change one`,
-  );
+  return new TypeError(`lumeki does not change a document through ${member}`);
 }

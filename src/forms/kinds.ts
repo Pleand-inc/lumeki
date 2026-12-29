@@ -42,9 +42,22 @@ export function has(page: Page, row: Row, attribute: string) {
   return page.attributeOf(row, attribute) !== undefined;
 }
 
+export function typeNamed(written: string | undefined) {
+  const name = lowerCased(written ?? "");
+  return isTypeOfAnInput(name) ? name : "text";
+}
+
 export function typeOfAnInput(page: Page, row: Row) {
-  const written = lowerCased(page.attributeOf(row, "type") ?? "");
-  return isTypeOfAnInput(written) ? written : "text";
+  return typeNamed(page.attributeOf(row, "type"));
+}
+
+export function isATypeOfText(type: TypeOfAnInput) {
+  return waysOfAValue[type] === "a text";
+}
+
+export function takesTheValueIntoItsAttribute(type: TypeOfAnInput) {
+  const way = waysOfAValue[type];
+  return way === "its attribute" || way === "its attribute or on";
 }
 
 export function wayOfTheValue(page: Page, row: Row) {
@@ -60,6 +73,18 @@ export function refuseATypeThatIsNotHeld(page: Page, row: Row, part: string) {
   const type = typeOfAnInput(page, row);
   if (waysOfAValue[type] === "not held")
     throw new NotHeldError(`${part} <input type="${type}">`);
+}
+
+export function refuseToLeaveATypeThatIsNotHeld(
+  page: Page,
+  row: Row,
+  written: string | undefined,
+) {
+  if (
+    isTag(page, row, "input") &&
+    typeNamed(written) !== typeOfAnInput(page, row)
+  )
+    refuseATypeThatIsNotHeld(page, row, "another type of");
 }
 
 const typesOfAButton = ["submit", "reset", "button"] as const;

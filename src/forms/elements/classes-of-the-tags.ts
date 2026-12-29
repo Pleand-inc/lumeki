@@ -12,6 +12,26 @@ import {
   HTMLTemplateElement,
 } from "lumeki/src/forms/elements/other-fields";
 import { classOf, holdAs } from "lumeki/src/nodes/classes";
+import type { Element } from "lumeki/src/nodes/element";
+
+interface ElementsWithMembersOfTheirOwn {
+  button: HTMLButtonElement;
+  fieldset: HTMLFieldSetElement;
+  form: HTMLFormElement;
+  input: HTMLInputElement;
+  object: HTMLObjectElement;
+  optgroup: HTMLOptGroupElement;
+  option: HTMLOptionElement;
+  output: HTMLOutputElement;
+  select: HTMLSelectElement;
+  template: HTMLTemplateElement;
+  textarea: HTMLTextAreaElement;
+}
+
+export type ElementOf<Tag extends string> =
+  Tag extends keyof ElementsWithMembersOfTheirOwn
+    ? ElementsWithMembersOfTheirOwn[Tag]
+    : Element;
 
 export const classesWithMembersOfTheirOwn = {
   HTMLButtonElement,

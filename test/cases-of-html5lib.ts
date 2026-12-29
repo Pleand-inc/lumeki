@@ -27,16 +27,31 @@ function casesIn(file: string) {
         name: `${file} ${String(place + 1)}` as const,
         html: (found.get("data") ?? "").replace(/\n$/u, ""),
         tree: (found.get("document") ?? "").replace(/\n+$/u, ""),
-        isOfAFragment: found.has("document-fragment"),
+        contextOfAFragment: found.get("document-fragment")?.trim(),
         isForScripting: found.has("script-on"),
       };
     });
 }
 
-export function casesOfWholeDocuments() {
+function casesWithoutScripting() {
   return readdirSync(folder)
     .filter((file) => file.endsWith(".dat"))
     .toSorted()
     .flatMap(casesIn)
-    .filter((each) => !each.isOfAFragment && !each.isForScripting);
+    .filter((each) => !each.isForScripting);
+}
+
+export function casesOfWholeDocuments() {
+  return casesWithoutScripting().filter(
+    ({ contextOfAFragment }) => contextOfAFragment === undefined,
+  );
+}
+
+export function casesOfFragments() {
+  return casesWithoutScripting().flatMap(
+    ({ name, html, tree, contextOfAFragment }) =>
+      contextOfAFragment === undefined
+        ? []
+        : [{ name, html, tree, context: contextOfAFragment }],
+  );
 }

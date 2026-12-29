@@ -12,13 +12,14 @@ import {
 } from "lumeki";
 import {
   allIn,
-  assertChangesNoDocument,
   assertIsNotHeld,
   firstIn,
   formOf,
   htmlOf,
   inputOf,
   inputsOf,
+  typesThatAreNotHeld,
+  typesWithoutATextOfTheirOwn,
 } from "lumeki/test/fields";
 
 const valuesThatFit = [
@@ -35,25 +36,6 @@ const valuesThatFit = [
 const fieldsOfText = valuesThatFit
   .map(({ type, value }) => `<input type="${type}" value="${value}">` as const)
   .join("");
-
-const typesWithoutATextOfTheirOwn = [
-  "hidden",
-  "submit",
-  "image",
-  "reset",
-  "button",
-  "checkbox",
-  "radio",
-];
-
-const typesThatAreNotHeld = [
-  "month",
-  "week",
-  "time",
-  "datetime-local",
-  "range",
-  "color",
-];
 
 test("forms: The value that the page gives", () => {
   const document = parse(
@@ -104,23 +86,67 @@ function valuesAfterSetting(html: string, values: string[]) {
   });
 }
 
+test("forms: A default value that changes before and after a value is set", () => {
+  const document = parse('<input value="a"><textarea>a</textarea>');
+  const field = firstIn(document, "input", HTMLInputElement);
+  const area = firstIn(document, "textarea", HTMLTextAreaElement);
+  const valuesNow = () =>
+    [field, area].map(({ value, defaultValue }) => [value, defaultValue]);
+  const changeTheDefault = (to: string) => {
+    field.setAttribute("value", to);
+    area.textContent = to;
+  };
+  changeTheDefault("b");
+  assert.deepEqual(valuesNow(), [
+    ["b", "b"],
+    ["b", "b"],
+  ]);
+  field.value = "x";
+  area.value = "x";
+  assert.deepEqual(valuesNow(), [
+    ["x", "b"],
+    ["x", "b"],
+  ]);
+  changeTheDefault("c");
+  assert.deepEqual(valuesNow(), [
+    ["x", "c"],
+    ["x", "c"],
+  ]);
+});
+
+function betweenWhiteSpace(text: string) {
+  return ` \t\f${text}\f\t ` as const;
+}
+
 test("forms: A value that is cleaned", () => {
-  for (const type of ["text", "search", "tel", "password"])
+  for (const html of [
+    "<input>",
+    '<input type="text">',
+    '<input type="search">',
+    '<input type="tel">',
+    '<input type="password">',
+  ])
     assert.deepEqual(
-      valuesAfterSetting(`<input type="${type}">`, ["a\nb", "a\r\nb"]),
+      valuesAfterSetting(html, ["a\nb", "a\r\nb"]),
       ["ab", "ab"],
-      type,
+      html,
     );
   assert.deepEqual(
-    valuesAfterSetting('<input type="url">', [" https://a.exa\nmple/ \t"]),
+    valuesAfterSetting('<input type="url">', [
+      betweenWhiteSpace("https://a.exa\nmple/"),
+    ]),
     ["https://a.example/"],
   );
-  assert.deepEqual(valuesAfterSetting('<input type="email">', [" a@\nb \f"]), [
-    "a@b",
-  ]);
   assert.deepEqual(
-    valuesAfterSetting('<input type="email" multiple>', [" a@b , c ", "a@\nb"]),
-    ["a@b,c", "a@\nb"],
+    valuesAfterSetting('<input type="email">', [betweenWhiteSpace("a@\nb")]),
+    ["a@b"],
+  );
+  assert.deepEqual(
+    valuesAfterSetting('<input type="email" multiple>', [
+      ["a@b", "c@d"].map(betweenWhiteSpace).join(","),
+      "a@\nb,c@\rd",
+    ]),
+    ["a@b,c@d", "a@b,c@d"],
   );
   assert.deepEqual(
     valuesAfterSetting('<input type="number">', ["abc", " 1", "1e3"]),
@@ -146,7 +172,7 @@ test("forms: A default value that is cleaned", () => {
       .map((type) => `<input type="${type}" value="a&#10;b">` as const)
       .join(
         "",
-      )}<input type="url" value=" a&#10;b "><input type="email" value=" a&#10;b "><input type="email" multiple value=" a@b , c@d ">` as const,
+      )}<input type="url" value=" a&#10;b "><input type="email" value=" a&#10;b "><input type="email" multiple value=" a@b , c@&#10;d ">` as const,
   );
   assert.deepEqual(
     fields.map((field) => field.value),
@@ -163,9 +189,26 @@ test("forms: A default value that is cleaned", () => {
       "a\nb",
       " a\nb ",
       " a\nb ",
-      " a@b , c@d ",
+      " a@b , c@\nd ",
     ],
   );
+  const area = firstIn(
+    parse("<textarea>a&#13;&#10;b&#13;c</textarea>"),
+    "textarea",
+    HTMLTextAreaElement,
+  );
+  assert.deepEqual([area.value, area.defaultValue], ["a\nb\nc", "a\r\nb\rc"]);
+});
+
+test("forms: An element inside a textarea", () => {
+  const document = parse("<textarea>one</textarea>");
+  const area = firstIn(document, "textarea", HTMLTextAreaElement);
+  const inside = document.createElement("div");
+  inside.textContent = "inside";
+  area.append(inside);
+  assert.deepEqual([area.value, area.defaultValue], ["one", "one"]);
+  area.append(" two");
+  assert.deepEqual([area.value, area.defaultValue], ["one two", "one two"]);
 });
 
 test("forms: A type that the Standard does not know", () => {
@@ -216,6 +259,80 @@ test("forms: A value of another kind", () => {
   assert.deepEqual([select.value, select.selectedIndex], ["b", 1]);
 });
 
+test("forms: Null for a choice, an option and a place", () => {
+  const document = parse(
+    '<input type="checkbox" checked><select><option>a</option><option selected>b</option></select>',
+  );
+  const written = htmlOf(document);
+  const box = firstIn(document, "input", HTMLInputElement);
+  const select = firstIn(document, "select", HTMLSelectElement);
+  const [, second] = select.options;
+  for (const [holder, member, name] of [
+    [box, "checked", "checked of <input>"],
+    [second, "selected", "selected of <option>"],
+    [select, "selectedIndex", "selectedIndex of <select>"],
+  ] as const)
+    assertRefusesTheKind(() => Reflect.set(holder, member, null), name);
+  assert.deepEqual(
+    [box.checked, second.selected, select.selectedIndex],
+    [true, true, 1],
+  );
+  assert.equal(htmlOf(document), written);
+});
+
+const membersThatWriteTheirKind = [
+  {
+    refused: [null, 5],
+    members: {
+      "input[name=text]": ["name", "type", "defaultValue"],
+      textarea: ["defaultValue"],
+      "input[type=hidden]": ["value"],
+      button: ["value"],
+      option: ["value", "text"],
+      form: ["method", "enctype"],
+    },
+  },
+  {
+    refused: ["yes", null],
+    members: {
+      "input[name=text]": ["disabled", "required", "readOnly", "multiple"],
+      "input[type=checkbox]": ["defaultChecked"],
+      option: ["defaultSelected"],
+      form: ["noValidate"],
+    },
+  },
+  {
+    refused: ["5", null],
+    members: { textarea: ["rows"], select: ["size"] },
+  },
+];
+
+test("forms: A member that writes, given a value of another kind", () => {
+  const document = parse(
+    '<form method="post"><input name="text" type="search" value="a"><textarea rows="3">a</textarea><input type="hidden" value="a"><button value="a"></button><input type="checkbox" checked><select size="1"><option>a</option><option selected>b</option></select></form>',
+  );
+  const written = htmlOf(document);
+  for (const { refused, members } of membersThatWriteTheirKind)
+    for (const [selector, names] of Object.entries(members)) {
+      const element = document.querySelector(selector);
+      assert.ok(element, selector);
+      for (const name of names)
+        for (const value of refused)
+          assertRefusesTheKind(
+            () => Reflect.set(element, name, value),
+            `${name} of <${element.localName}>`,
+          );
+    }
+  assert.equal(htmlOf(document), written);
+  const text = firstIn(document, "input[name=text]", HTMLInputElement);
+  const box = firstIn(document, "input[type=checkbox]", HTMLInputElement);
+  const select = firstIn(document, "select", HTMLSelectElement);
+  assert.deepEqual(
+    [text.value, text.type, box.checked, select.selectedIndex],
+    ["a", "search", true, 1],
+  );
+});
+
 function answersOfEachType(attribute: string) {
   const document = parse(
     `${[...typesWithoutATextOfTheirOwn, "file"]
@@ -256,23 +373,18 @@ test("forms: With the attribute and without it", () => {
 });
 
 test("forms: Setting it", () => {
-  const document = parse(
-    `${typesWithoutATextOfTheirOwn
-      .map((type) => `<input type="${type}" value="a">` as const)
-      .join("")}<button value="a"></button>` as const,
-  );
-  const written = htmlOf(document);
-  const fields = allIn(document, "input", HTMLInputElement);
-  assert.equal(fields.length, typesWithoutATextOfTheirOwn.length);
-  for (const field of fields) {
-    assertChangesNoDocument(() => {
-      field.value = "b";
-    }, "value");
-    assert.equal(field.value, "a");
+  for (const type of typesWithoutATextOfTheirOwn) {
+    const field = inputOf(`<input type="${type}">`);
+    for (const text of ["a", ""]) {
+      field.value = text;
+      assert.deepEqual(
+        [field.getAttribute("value"), field.value, field.defaultValue],
+        [text, text, text],
+        type,
+      );
+      assert.equal(field.checked, false, type);
+    }
   }
-  const button = firstIn(document, "button", HTMLButtonElement);
-  assertChangesNoDocument(() => Reflect.set(button, "value", "b"), "value");
-  assert.equal(htmlOf(document), written);
 });
 
 test("forms: Setting the value of a field of files", () => {

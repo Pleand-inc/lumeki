@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import { FormData, HTMLFormElement, parse } from "lumeki";
 import { firstIn, memberOf } from "lumeki/test/fields";
 import { forms } from "lumeki/test/random-forms";
+import { z } from "zod";
 
 interface Found {
   getAttribute: (name: string) => string | null;
@@ -36,13 +37,21 @@ const membersOfATag = {
   option: ["selected", "value", "index"],
 };
 
+function choosesAnewInJsdomAlone(option: Found, to: unknown) {
+  return (
+    option.getAttribute("data-member") === "selected" &&
+    memberOf(option, "selected") === to
+  );
+}
+
 function change(document: Asked) {
-  for (const element of document.querySelectorAll("[data-member]"))
-    Reflect.set(
-      element,
-      element.getAttribute("data-member") ?? "",
-      JSON.parse(element.getAttribute("data-to") ?? ""),
-    );
+  for (const element of document.querySelectorAll("[data-member]")) {
+    const to = z
+      .unknown()
+      .parse(JSON.parse(element.getAttribute("data-to") ?? ""));
+    if (!choosesAnewInJsdomAlone(element, to))
+      Reflect.set(element, element.getAttribute("data-member") ?? "", to);
+  }
 }
 
 function flagsOf(field: Found) {

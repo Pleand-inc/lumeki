@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Document, type Element, type Node, parse } from "lumeki";
+import { type Node, parse } from "lumeki";
 import { readTwice } from "lumeki/test/beside-jsdom";
 import { contentOf } from "lumeki/test/holders";
+import {
+  type AnyNode,
+  answersFor,
+  everyNodeIn,
+  relationsIn,
+} from "lumeki/test/relations";
 
 function firstIn(html: string, selector: string) {
   const found = parse(html).querySelector(selector);
@@ -64,69 +70,6 @@ test("reading: An element without attributes", () => {
   assert.equal(paragraph.classList.length, 0);
   assert.equal(paragraph.dataset.rowId, undefined);
 });
-
-type AnyNode = Node | globalThis.Node;
-
-interface Parent<Child> {
-  childNodes: Iterable<Child>;
-}
-
-function everyNodeIn<Each extends Parent<Each>>(root: Each) {
-  const nodes = [root];
-  for (const node of nodes) nodes.push(...node.childNodes);
-  return nodes;
-}
-
-const relationsOfANode = [
-  "parentNode",
-  "parentElement",
-  "firstChild",
-  "lastChild",
-  "previousSibling",
-  "nextSibling",
-] as const;
-
-function relationsIn(document: Document | globalThis.Document) {
-  const nodes = everyNodeIn<AnyNode>(document);
-  const elements = Array.from<Element | globalThis.Element>(
-    document.querySelectorAll("*"),
-  );
-  const places = new Map<unknown, unknown>(
-    nodes.map((node, place) => [node, place]),
-  );
-  const placeOf = (node: AnyNode | null) => places.get(node) ?? null;
-  return {
-    nodes: nodes.map((node) => [
-      node.nodeName,
-      node.hasChildNodes(),
-      ...relationsOfANode.map((name) => placeOf(node[name])),
-    ]),
-    parents: [document, ...elements].map((parent) => [
-      parent.childElementCount,
-      Array.from<AnyNode, unknown>(parent.children, placeOf),
-      placeOf(parent.firstElementChild),
-      placeOf(parent.lastElementChild),
-    ]),
-    elements: elements.map((element) => [
-      placeOf(element.previousElementSibling),
-      placeOf(element.nextElementSibling),
-    ]),
-  };
-}
-
-interface Placed<Other> {
-  contains: (other: Other) => unknown;
-  compareDocumentPosition: (other: Other) => unknown;
-}
-
-function answersFor<Each extends Placed<Each>>(nodes: Each[]) {
-  return nodes.flatMap((one) =>
-    nodes.map((other) => [
-      one.contains(other),
-      one.compareDocumentPosition(other),
-    ]),
-  );
-}
 
 test("reading: Each relation of each node", () => {
   const { ours, theirs } = readTwice(

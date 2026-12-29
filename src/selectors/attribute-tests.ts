@@ -43,7 +43,8 @@ export interface WantedValue {
 function valueOf(page: Page, row: Row, name: string) {
   if (page.kindOf(row) === "html")
     return page.attributeOf(row, lowerCased(name));
-  return attributesWithANamespace.has(name)
+  return attributesWithANamespace.has(name) &&
+    !page.isWithoutItsNamespace(row, name)
     ? undefined
     : page.attributeOf(row, name);
 }

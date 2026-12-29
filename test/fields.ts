@@ -10,6 +10,25 @@ import {
   parse,
 } from "lumeki";
 
+export const typesWithoutATextOfTheirOwn = [
+  "hidden",
+  "submit",
+  "image",
+  "reset",
+  "button",
+  "checkbox",
+  "radio",
+];
+
+export const typesThatAreNotHeld = [
+  "month",
+  "week",
+  "time",
+  "datetime-local",
+  "range",
+  "color",
+];
+
 interface Holder {
   querySelectorAll: (selector: string) => Iterable<Element>;
 }
@@ -65,6 +84,12 @@ export function memberOf(holder: object, member: string) {
   return asUnknown(Reflect.get(holder, member));
 }
 
+export function called(holder: object, member: string, given: unknown[]) {
+  const method = memberOf(holder, member);
+  assert.ok(typeof method === "function", `${member} is no method`);
+  return asUnknown(Reflect.apply(method, holder, given));
+}
+
 export function htmlOf(document: Document) {
   const html = document.documentElement?.outerHTML;
   assert.ok(html);
@@ -80,8 +105,16 @@ export function placesOfTheSelected(select: HTMLSelectElement) {
 export function assertChangesNoDocument(change: () => void, member: string) {
   assert.throws(change, (error) => {
     assert.ok(error instanceof TypeError);
-    assert.match(error.message, /^lumeki changes no document/u);
+    assert.match(error.message, /^lumeki does not change a document through/u);
     assert.ok(error.message.includes(member), error.message);
+    return true;
+  });
+}
+
+export function assertIsRefused(change: () => unknown, name: string) {
+  assert.throws(change, (error) => {
+    assert.ok(error instanceof DOMException);
+    assert.equal(error.name, name);
     return true;
   });
 }

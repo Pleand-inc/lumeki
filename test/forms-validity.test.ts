@@ -151,6 +151,25 @@ test("forms: A mail address and a URL", () => {
   );
 });
 
+test("forms: An address that is valid without its line break", () => {
+  const field = inputOf('<input type="email" multiple pattern="a@b">');
+  const flagsAfter = (value: string) => {
+    field.value = value;
+    const { typeMismatch, patternMismatch, valid } = field.validity;
+    return { typeMismatch, patternMismatch, valid };
+  };
+  assert.deepEqual(flagsAfter("a@\nb"), {
+    typeMismatch: false,
+    patternMismatch: false,
+    valid: true,
+  });
+  assert.deepEqual(flagsAfter("a\nb"), {
+    typeMismatch: true,
+    patternMismatch: true,
+    valid: false,
+  });
+});
+
 test("forms: A pattern", () => {
   for (const [type, value] of [
     ["text", "ab://c"],

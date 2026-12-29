@@ -24,12 +24,11 @@ interface Holder {
   prototype: object;
 }
 
-const prototypesThatRefuse = new Map<string, object>();
-
-function prototypeMadeToRefuse(
+export function prototypeThatRefuses(
   names: Set<string>,
   { kind, prototype }: Holder,
 ) {
+  if (names.size === 0) return prototype;
   const made = { __proto__: prototype };
   for (const name of names)
     Object.defineProperty(made, name, {
@@ -37,15 +36,5 @@ function prototypeMadeToRefuse(
         throw new NotHeldError(`the field under ${name} of ${kind}`);
       },
     });
-  return made;
-}
-
-export function prototypeThatRefuses(names: Set<string>, holder: Holder) {
-  if (names.size === 0) return holder.prototype;
-  const key = JSON.stringify([holder.kind, ...names]);
-  const known = prototypesThatRefuse.get(key);
-  if (known !== undefined) return known;
-  const made = prototypeMadeToRefuse(names, holder);
-  prototypesThatRefuse.set(key, made);
   return made;
 }

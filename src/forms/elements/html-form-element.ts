@@ -1,12 +1,19 @@
-import { isWritten, written } from "lumeki/src/forms/elements/attributes";
+import {
+  isWritten,
+  writeWhether,
+  written,
+} from "lumeki/src/forms/elements/attributes";
 import { HTMLElement } from "lumeki/src/forms/elements/html-element";
+import { booleanFor, textFor } from "lumeki/src/forms/elements/kinds-of-values";
 import {
   namesOf,
   placesOf,
   prototypeThatRefuses,
 } from "lumeki/src/forms/elements/refused-names";
 import { fieldsOf, formOf, formOfAnOption } from "lumeki/src/forms/owners";
+import { resetTheFieldsOf } from "lumeki/src/forms/reset";
 import { formPasses } from "lumeki/src/forms/validity";
+import { setAttribute } from "lumeki/src/nodes/changes";
 import type { Element } from "lumeki/src/nodes/element";
 import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { listOf, prototypesOfTheLists } from "lumeki/src/nodes/lists";
@@ -58,8 +65,20 @@ export class HTMLFormElement extends HTMLElement {
     return written(this, "name");
   }
 
+  set name(name: string) {
+    setAttribute(this, "name", textFor("name of <form>", name));
+  }
+
   get noValidate() {
     return isWritten(this, "novalidate");
+  }
+
+  set noValidate(noValidate: boolean) {
+    writeWhether(
+      this,
+      "novalidate",
+      booleanFor("noValidate of <form>", noValidate),
+    );
   }
 
   get method() {
@@ -67,9 +86,22 @@ export class HTMLFormElement extends HTMLElement {
     return methods.find((method) => method === asked) ?? methods[0];
   }
 
+  set method(method: string) {
+    setAttribute(this, "method", textFor("method of <form>", method));
+  }
+
   get enctype() {
     const asked = lowerCased(written(this, "enctype"));
     return encodings.find((encoding) => encoding === asked) ?? encodings[0];
+  }
+
+  set enctype(encoding: string) {
+    setAttribute(this, "enctype", textFor("enctype of <form>", encoding));
+  }
+
+  reset() {
+    const page = this[treeOf].toChange();
+    resetTheFieldsOf(page, this[rowOf]);
   }
 
   checkValidity() {

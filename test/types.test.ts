@@ -82,6 +82,68 @@ const typesOfNodes =
 
 const kindsWithAText = ["Element", "DocumentFragment", "Text", "Comment"];
 
+const fieldsOfAForm = [
+  'import { HTMLButtonElement, HTMLFieldSetElement, HTMLFormElement, HTMLInputElement, HTMLOptGroupElement, HTMLOptionElement, HTMLSelectElement, HTMLTextAreaElement, parse } from "lumeki";',
+  'const document = parse("<form><fieldset><input><textarea></textarea><select><optgroup><option>a</option></optgroup></select><button></button></fieldset></form>");',
+  'const form = document.querySelector("form");',
+  'const input = document.querySelector("input");',
+  'const area = document.querySelector("textarea");',
+  'const select = document.querySelector("select");',
+  'const option = document.querySelector("option");',
+  'const group = document.querySelector("optgroup");',
+  'const button = document.querySelector("button");',
+  'const set = document.querySelector("fieldset");',
+  "if (!(form instanceof HTMLFormElement && input instanceof HTMLInputElement && area instanceof HTMLTextAreaElement)) throw new Error();",
+  "if (!(select instanceof HTMLSelectElement && option instanceof HTMLOptionElement && group instanceof HTMLOptGroupElement)) throw new Error();",
+  "if (!(button instanceof HTMLButtonElement && set instanceof HTMLFieldSetElement)) throw new Error();",
+];
+
+const aText = '"a"';
+
+const membersThatAreSet = {
+  form: { name: aText, method: aText, enctype: aText, noValidate: "true" },
+  input: {
+    value: aText,
+    defaultValue: aText,
+    name: aText,
+    type: aText,
+    checked: "true",
+    defaultChecked: "true",
+    disabled: "true",
+    required: "true",
+    readOnly: "true",
+    multiple: "true",
+  },
+  area: {
+    value: aText,
+    defaultValue: aText,
+    name: aText,
+    disabled: "true",
+    required: "true",
+    readOnly: "true",
+    rows: "3",
+  },
+  select: {
+    value: aText,
+    name: aText,
+    selectedIndex: "0",
+    disabled: "true",
+    required: "true",
+    multiple: "true",
+    size: "3",
+  },
+  option: {
+    value: aText,
+    text: aText,
+    selected: "true",
+    defaultSelected: "true",
+    disabled: "true",
+  },
+  group: { disabled: "true" },
+  button: { value: aText, name: aText, type: aText, disabled: "true" },
+  set: { name: aText, disabled: "true" },
+};
+
 const files = {
   "missing-member.ts": [
     imports,
@@ -93,6 +155,7 @@ const files = {
     imports,
     'export const field = parse("<input>").querySelector<HTMLInputElement>("input");',
     'export const fields = parse("<input>").querySelectorAll<HTMLInputElement>("input");',
+    'export const form = parse("<form>").body.closest<HTMLFormElement>("form");',
   ],
   "class-of-an-element.ts": [
     'import { HTMLInputElement, parse } from "lumeki";',
@@ -118,7 +181,69 @@ const files = {
     "option.selected = true;",
     "select.selectedIndex = 0;",
     'input.name = "a";',
+    "input.form = null;",
     'export const request = new Request("http://lumeki.test/", { method: "POST", body: new FormData(form, button) });',
+  ],
+  "sets-each-member.ts": [
+    ...fieldsOfAForm,
+    ...Object.entries(membersThatAreSet).flatMap(([element, values]) =>
+      Object.entries(values).map(
+        ([member, value]) => `${element}.${member} = ${value};` as const,
+      ),
+    ),
+    "form.reset();",
+    'form.innerHTML = "<input>";',
+  ],
+  "another-kind.ts": [
+    ...fieldsOfAForm,
+    'select.size = "5";',
+    "input.name = 5;",
+    "input.disabled = null;",
+    "export const fields = [form, area, option, group, button, set];",
+  ],
+  "changes-the-tree.ts": [
+    'import { type Comment, HTMLSelectElement, HTMLTemplateElement, parse, type Text } from "lumeki";',
+    'const document = parse("<p>a</p><template></template><select><option>a</option></select>");',
+    'const element = document.createElementNS("http://www.w3.org/2000/svg", "svg");',
+    'const text: Text = document.createTextNode("a");',
+    "const comment = {} as Comment;",
+    'const template = document.querySelector("template");',
+    'const select = document.querySelector("select");',
+    "if (!(template instanceof HTMLTemplateElement && select instanceof HTMLSelectElement)) throw new Error();",
+    "const { content } = template;",
+    "if (content === undefined) throw new Error();",
+    ...["element", "text", "comment", "content"].flatMap((node) =>
+      ["textContent", "nodeValue"].flatMap((member) =>
+        ['"a"', "null"].map(
+          (value) => `${node}.${member} = ${value};` as const,
+        ),
+      ),
+    ),
+    'element.setAttribute("a", "b");',
+    'element.removeAttribute("a");',
+    'const made = document.createElement("i");',
+    "element.appendChild(text);",
+    "element.insertBefore(made, text);",
+    "element.insertBefore(made, null);",
+    "element.removeChild(made);",
+    'element.append("a", made, text);',
+    'content.append("a", made);',
+    "document.append(comment);",
+    "document.body.appendChild(content);",
+    "for (const each of [made, text, comment]) each.remove();",
+    "select.remove(0);",
+    "select.remove();",
+    'element.className = "a";',
+  ],
+  "what-a-change-gives.ts": [
+    'import { parse } from "lumeki";',
+    'const document = parse("<p>a</p>");',
+    'export const ofAField = document.createElement("input").value;',
+    'export const ofAParagraph = document.createElement("p").value;',
+    'const element = document.createElement("p");',
+    'export const appended = document.body.appendChild(element).getAttribute("a");',
+    'export const inserted = document.body.insertBefore(element, null).getAttribute("a");',
+    'export const removed = document.body.removeChild(element).getAttribute("a");',
   ],
   "always-there.ts": [
     typesOfNodes,
@@ -162,8 +287,8 @@ const files = {
   ],
 };
 
-const lineThatSetsTheName =
-  files["fills-a-form.ts"].indexOf('input.name = "a";') + 1;
+const lineThatSetsTheForm =
+  files["fills-a-form.ts"].indexOf("input.form = null;") + 1;
 
 for (const [name, lines] of Object.entries(files))
   writeFileSync(join(folder, name), lines.join("\n"));
@@ -230,9 +355,10 @@ test("missing-parts: A test that uses each member that is held", () => {
 
 test("missing-parts: A test that names a type for what it finds", () => {
   const reports = reportsOn("named-type.ts");
-  assert.equal(reports.length, 2);
+  assert.equal(reports.length, 3);
   assert.match(reports[0], /^\(2,.*Expected 0 type arguments, but got 1/u);
   assert.match(reports[1], /^\(3,.*Expected 0 type arguments, but got 1/u);
+  assert.match(reports[2], /^\(4,.*Expected 0 type arguments, but got 1/u);
 });
 
 test("missing-parts: A test that asks for the class of an element", () => {
@@ -244,10 +370,42 @@ test("missing-parts: A test that asks for the class of an element", () => {
 test("missing-parts: A test that fills a form and sends it", () => {
   const [report, ...others] = reportsOn("fills-a-form.ts");
   assert.ok(
-    report.startsWith(`(${String(lineThatSetsTheName)},`) &&
-      report.includes("Cannot assign to 'name'"),
+    report.startsWith(`(${String(lineThatSetsTheForm)},`) &&
+      report.includes("Cannot assign to 'form'"),
     report,
   );
+  assert.deepEqual(others, []);
+});
+
+test("missing-parts: A test that sets each member that is held", () => {
+  assert.deepEqual(reportsOn("sets-each-member.ts"), []);
+});
+
+test("missing-parts: A test that sets a value of another kind", () => {
+  const lines = files["another-kind.ts"];
+  assert.deepEqual(
+    reportsOn("another-kind.ts").map((report) =>
+      report.slice(0, report.indexOf(",") + 1),
+    ),
+    ['select.size = "5";', "input.name = 5;", "input.disabled = null;"].map(
+      (line) => `(${String(lines.indexOf(line) + 1)},` as const,
+    ),
+  );
+});
+
+test("missing-parts: A test that changes the tree", () => {
+  const [report, ...others] = reportsOn("changes-the-tree.ts");
+  assert.ok(
+    report.startsWith(`(${String(files["changes-the-tree.ts"].length)},`) &&
+      report.includes("Cannot assign to 'className'"),
+    report,
+  );
+  assert.deepEqual(others, []);
+});
+
+test("missing-parts: What a call that changes the tree gives", () => {
+  const [report, ...others] = reportsOn("what-a-change-gives.ts");
+  assert.match(report, /^\(4,.*'value' does not exist on type/u);
   assert.deepEqual(others, []);
 });
 

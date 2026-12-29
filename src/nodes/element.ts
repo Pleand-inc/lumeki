@@ -1,3 +1,9 @@
+import {
+  removeAttribute,
+  setAttribute,
+  setHtmlInside,
+  takeOutOfItsParent,
+} from "lumeki/src/nodes/changes";
 import { datasetOf } from "lumeki/src/nodes/dataset";
 import { elementBeside } from "lumeki/src/nodes/elements-around";
 import {
@@ -6,31 +12,19 @@ import {
 } from "lumeki/src/nodes/elements-inside";
 import { rowOf, treeOf } from "lumeki/src/nodes/keys";
 import { Attr, classesIn, listOf } from "lumeki/src/nodes/lists";
-import { ParentNode } from "lumeki/src/nodes/parent-node";
+import { nameOfAnAttribute, namespaceOf } from "lumeki/src/nodes/names";
+import { ParentWhoseTextIsSet } from "lumeki/src/nodes/parent-with-a-text";
 import { readSelector } from "lumeki/src/selectors/read-selector";
 import { Serializer } from "lumeki/src/serialize";
-import { lowerCased } from "lumeki/src/words";
-
-const namespaces = new Map([
-  ["html", "http://www.w3.org/1999/xhtml"],
-  ["svg", "http://www.w3.org/2000/svg"],
-  ["mathml", "http://www.w3.org/1998/Math/MathML"],
-]);
 
 function attributeOf(element: Element, name: string) {
-  const { page } = element[treeOf];
-  const row = element[rowOf];
-  return page.attributeOf(
-    row,
-    page.kindOf(row) === "html" ? lowerCased(name) : name,
+  return element[treeOf].page.attributeOf(
+    element[rowOf],
+    nameOfAnAttribute(element, name),
   );
 }
 
-export class Element extends ParentNode {
-  get textContent() {
-    return this[treeOf].page.textInside(this[rowOf]);
-  }
-
+export class Element extends ParentWhoseTextIsSet {
   get ownerDocument() {
     return this[treeOf].document;
   }
@@ -44,7 +38,7 @@ export class Element extends ParentNode {
   }
 
   get namespaceURI() {
-    return namespaces.get(this[treeOf].page.kindOf(this[rowOf])) ?? null;
+    return namespaceOf(this[treeOf].page.kindOf(this[rowOf]));
   }
 
   get shadowRoot() {
@@ -88,6 +82,18 @@ export class Element extends ParentNode {
     return this[treeOf].page.attributesOf(this[rowOf]).map(({ name }) => name);
   }
 
+  setAttribute(name: string, value: string) {
+    setAttribute(this, name, value);
+  }
+
+  removeAttribute(name: string) {
+    removeAttribute(this, name);
+  }
+
+  remove() {
+    takeOutOfItsParent(this);
+  }
+
   get previousElementSibling() {
     return elementBeside(this, "previousOf");
   }
@@ -126,6 +132,10 @@ export class Element extends ParentNode {
     return new Serializer(this[treeOf].page, "of the page").htmlInside(
       this[rowOf],
     );
+  }
+
+  set innerHTML(html: string) {
+    setHtmlInside(this, html);
   }
 
   get outerHTML() {

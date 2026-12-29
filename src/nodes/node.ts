@@ -1,8 +1,9 @@
+import { insert, setCharacterData, takeOut } from "lumeki/src/nodes/changes";
 import { ConstantsOfANode } from "lumeki/src/nodes/constants";
 import type { Document } from "lumeki/src/nodes/document";
 import { areEqual } from "lumeki/src/nodes/equal";
 import { findTreeOf, rowOf, treeOf } from "lumeki/src/nodes/keys";
-import { listOf } from "lumeki/src/nodes/lists";
+import { listOf, type PlaceInAList } from "lumeki/src/nodes/lists";
 import type { Tree } from "lumeki/src/nodes/tree";
 import type { Row } from "lumeki/src/numbers";
 import type { KindOfARow } from "lumeki/src/page";
@@ -47,13 +48,26 @@ function rootOf(node: Node) {
   return node[treeOf].nodeAt(root);
 }
 
+const placesWithoutASharedRoot = new WeakMap<Node, PlaceInAList>();
+
+let nextPlaceWithoutASharedRoot = 0;
+
+function placeWithoutASharedRoot(node: Node) {
+  const known = placesWithoutASharedRoot.get(node);
+  if (known !== undefined) return known;
+  const place = nextPlaceWithoutASharedRoot;
+  nextPlaceWithoutASharedRoot += 1;
+  placesWithoutASharedRoot.set(node, place);
+  return place;
+}
+
 export abstract class Node extends ConstantsOfANode {
-  declare readonly [rowOf]: Row;
+  declare [rowOf]: Row;
   declare readonly [findTreeOf]: Tree["itself"];
 
   constructor(tree: Tree, row: Row) {
     super();
-    Object.defineProperty(this, rowOf, { value: row });
+    Object.defineProperty(this, rowOf, { value: row, writable: true });
     Object.defineProperty(this, findTreeOf, { value: tree.itself });
     Object.defineProperty(this, "asComparedByTests", comparedByTests);
   }
@@ -88,7 +102,14 @@ export abstract class Node extends ConstantsOfANode {
       : null;
   }
 
+  set nodeValue(data: string | null) {
+    const kind = this[treeOf].page.kindOf(this[rowOf]);
+    if (kind === "text" || kind === "comment") setCharacterData(this, data);
+  }
+
   abstract get textContent(): string | null;
+
+  abstract set textContent(text: string | null);
 
   abstract get ownerDocument(): Document | null;
 
@@ -129,6 +150,21 @@ export abstract class Node extends ConstantsOfANode {
     return this[treeOf].nodeOrNull(this[treeOf].page.nextOf(this[rowOf]));
   }
 
+  appendChild<Child extends Node>(child: Child) {
+    insert(child, this, null);
+    return child;
+  }
+
+  insertBefore<Child extends Node>(child: Child, before: Node | null) {
+    insert(child, this, before ?? null);
+    return child;
+  }
+
+  removeChild<Child extends Node>(child: Child) {
+    takeOut(child, this);
+    return child;
+  }
+
   hasChildNodes() {
     return this[treeOf].page.firstChildOf(this[rowOf]) !== undefined;
   }
@@ -150,15 +186,17 @@ export abstract class Node extends ConstantsOfANode {
       );
     if (other.contains(this))
       return this.DOCUMENT_POSITION_CONTAINS | this.DOCUMENT_POSITION_PRECEDING;
-    const direction =
-      other[rowOf] > this[rowOf]
+    if (rootOf(this) === rootOf(other))
+      return this[treeOf].page.isBefore(this[rowOf], other[rowOf])
         ? this.DOCUMENT_POSITION_FOLLOWING
         : this.DOCUMENT_POSITION_PRECEDING;
-    return rootOf(this) === rootOf(other)
-      ? direction
-      : direction |
-          this.DOCUMENT_POSITION_DISCONNECTED |
-          this.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC;
+    return (
+      this.DOCUMENT_POSITION_DISCONNECTED |
+      this.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC |
+      (placeWithoutASharedRoot(this) < placeWithoutASharedRoot(other)
+        ? this.DOCUMENT_POSITION_FOLLOWING
+        : this.DOCUMENT_POSITION_PRECEDING)
+    );
   }
 
   isEqualNode(other: Node | null) {

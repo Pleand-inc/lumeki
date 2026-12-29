@@ -23,10 +23,13 @@ export function isDisabled(page: Page, row: Row) {
 
 export function isADisabledOption(page: Page, option: Row) {
   if (has(page, option, "disabled")) return true;
-  const parent = page.parentOf(option);
+  const groupOrSelect = elementsAround(page, option).find(
+    (around) =>
+      isTag(page, around, "optgroup") || isTag(page, around, "select"),
+  );
   return (
-    parent !== undefined &&
-    isTag(page, parent, "optgroup") &&
-    has(page, parent, "disabled")
+    groupOrSelect !== undefined &&
+    isTag(page, groupOrSelect, "optgroup") &&
+    has(page, groupOrSelect, "disabled")
   );
 }

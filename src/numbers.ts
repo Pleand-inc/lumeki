@@ -1,10 +1,12 @@
+import type { LinkedNode } from "lumeki/src/linked-node";
+
 declare const nameOfTheNumber: unique symbol;
 
 export interface NumberNamed<Name extends string> {
   readonly [nameOfTheNumber]: Name;
 }
 
-export type Row = NumberNamed<"row">;
+export type Row = NumberNamed<"row"> | LinkedNode;
 
 export type PlaceOfAText = NumberNamed<"place of a text">;
 
@@ -22,7 +24,7 @@ export function named<Name extends string>(name: Name, value: unknown) {
   return value;
 }
 
-export function numberIn(value: NumberNamed<string>) {
+export function numberIn(value: NumberNamed<string> | Row) {
   if (typeof value !== "number") throw new TypeError("not a number");
   return value;
 }

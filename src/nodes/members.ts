@@ -10,6 +10,10 @@ const interfaceOfATag = {
 
 export type KindOfAnElement = keyof typeof interfaceOfATag;
 
+export function isKindOfAnElement(kind: string): kind is KindOfAnElement {
+  return Object.hasOwn(interfaceOfATag, kind);
+}
+
 export function interfaceOf(kind: KindOfAnElement, tag: string) {
   return interfaceOfATag[kind].get(tag) ?? data.interfaceOfAnotherTag[kind];
 }
